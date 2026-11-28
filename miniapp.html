@@ -2302,10 +2302,7 @@ function startJobPoll(jid, label, kind){
             _lcBtn._bound = 1;
             _lcBtn.addEventListener('click', function(){
               var dlUrl = '/miniapp-cert-export?kind=p12&t=' + encodeURIComponent(apiToken());
-              fetch(dlUrl, {method: 'GET'}).then(function(res){
-                if(!res.ok) throw new Error('HTTP ' + res.status);
-                window.location.href = dlUrl;
-              }).catch(function(e){ toast('❌ ' + ((e && e.message) || 'Не вдалося завантажити .p12'), true); });
+              sbDownloadFile(dlUrl, 'sidebot.p12');
             });
           }
         }
@@ -2463,12 +2460,7 @@ function showDetail(cmd, text, items){
       btns.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
       function dlCert(kind, fallbackName){
         var url = '/miniapp-cert-export?cid=' + encodeURIComponent(it.cid) + '&kind=' + encodeURIComponent(kind) + '&t=' + encodeURIComponent(T_TOKEN || '');
-        fetch(url).then(function(resp){
-          if(!resp.ok) throw new Error(resp.status === 404 ? 'Файл ще не створено — зʼявиться після першого підпису' : ('HTTP ' + resp.status));
-          window.location.href = url;
-        }).catch(function(err){
-          toast((err && err.message) || 'Не вдалося експортувати', true);
-        });
+        sbDownloadFile(url, fallbackName, null, 'Файл ще не створено — зʼявиться після першого підпису');
       }
       var ce = document.createElement('button');
       ce.className = 'btn ghost';
@@ -3934,13 +3926,28 @@ if(!S.loaded){ refreshState(); }
   var backBtn = document.getElementById('obBackBtn');
   var pairInput = document.getElementById('obPairFile');
   var reopenBtn = document.getElementById('obReopenBtn');
+  window.sbDownloadFile = function(url, fname, btn, msg404){
+    fetch(url, {cache:'no-store'}).then(function(r){
+      if(!r.ok) throw new Error((r.status === 404 && msg404) ? msg404 : ('HTTP ' + r.status));
+      var cd = r.headers.get('Content-Disposition') || '';
+      var m = /filename="?([^"]+)"?/i.exec(cd);
+      var outName = (m && m[1]) ? m[1] : (fname || 'file');
+      return r.blob().then(function(b){ return {blob:b, name:outName}; });
+    }).then(function(x){
+      var f = new File([x.blob], x.name, {type:'application/octet-stream'});
+      if(navigator.canShare && navigator.canShare({files:[f]})){
+        return navigator.share({files:[f], title:x.name}).catch(function(){
+          window.open(url, '_blank');
+        });
+      }
+      window.open(url, '_blank');
+    }).catch(function(e){
+      if(typeof toast === 'function') toast('❌ ' + ((e && e.message) || 'Export error'), true);
+    });
+  };
   window.exportPairingFile = function(){
     var url = '/miniapp-pairing-export?t=' + encodeURIComponent(typeof LAUNCH_TOKEN !== 'undefined' ? LAUNCH_TOKEN : '');
-    fetch(url, {cache:'no-store'})
-      .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); window.location.href = url; })
-      .catch(function(e){
-        if(typeof toast === 'function') toast('❌ Export: ' + e.message);
-      });
+    window.sbDownloadFile(url, 'rp_pairing_file.plist');
   };
   window.autoCopyErrorLog = function(errText, logsArr){
     var parts = [];
