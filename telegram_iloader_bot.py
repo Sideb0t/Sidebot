@@ -11436,7 +11436,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.131"
+SIDEBOT_VERSION = "2026.11.25.132"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11654,6 +11654,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _msg = ("✅ Paired! rp_pairing_file.plist saved." if LOCAL_ONLY else "✅ Paired! Check Telegram.") if _ok_p else "Pairing failed"
                     _log_proc_health("after_pair")
                     _miniapp_job_set(_jid, "done" if _ok_p else "error", _msg)
+                    print("[PAIR_WIFI] finished ok=%s" % _ok_p, flush=True)
                 except Exception as _pe:
                     _miniapp_job_set(_jid, "error", str(_pe))
             threading.Thread(target=_pw, daemon=True).start()
@@ -20420,12 +20421,13 @@ def _auto_refresh_once(force=False):
 def _auto_refresh_loop():
     """Housekeeping loop. Sleeps 30s when fast interval (<10m) is set,
     otherwise up to 600s."""
-    time.sleep(15)
+    time.sleep(60)
     while True:
         try:
+            print("[AUTO_REFRESH] tick", flush=True)
             _auto_refresh_once()
-        except Exception:
-            pass
+        except Exception as _are:
+            print("[AUTO_REFRESH] err=%s" % _are, flush=True)
         try:
             _m = int(_ms_load().get("auto_check_mins") or 60)
         except Exception:
