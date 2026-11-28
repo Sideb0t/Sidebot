@@ -9257,25 +9257,41 @@ def _ensure_ota_server():
         _OTA_SERVER["httpd"] = None
     try:
         os.makedirs(OTA_DIR, exist_ok=True)
-        _http_sem = threading.Semaphore(4)
-        class _ReusableHTTPServer(http.server.ThreadingHTTPServer):
+        import queue as _q
+        _http_q = _q.Queue(maxsize=64)
+        class _ReusableHTTPServer(http.server.HTTPServer):
             allow_reuse_address = True
-            daemon_threads = True
-            block_on_close = False
             request_queue_size = 32
-            def process_request_thread(self, request, client_address):
-                try:
-                    super().process_request_thread(request, client_address)
-                finally:
-                    _http_sem.release()
             def process_request(self, request, client_address):
-                _http_sem.acquire()
                 try:
-                    super().process_request(request, client_address)
+                    _http_q.put_nowait((request, client_address))
                 except Exception:
-                    _http_sem.release()
-                    raise
+                    try:
+                        self.shutdown_request(request)
+                    except Exception:
+                        pass
         httpd = _ReusableHTTPServer(("127.0.0.1", OTA_PORT), _OtaHandler)
+        def _http_worker():
+            while True:
+                _item = _http_q.get()
+                if _item is None:
+                    break
+                _req, _addr = _item
+                try:
+                    httpd.finish_request(_req, _addr)
+                except Exception:
+                    try:
+                        httpd.handle_error(_req, _addr)
+                    except Exception:
+                        pass
+                finally:
+                    try:
+                        httpd.shutdown_request(_req)
+                    except Exception:
+                        pass
+                    _http_q.task_done()
+        for _wi in range(4):
+            threading.Thread(target=_http_worker, name="http-%d" % _wi, daemon=True).start()
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         _OTA_SERVER["httpd"] = httpd
         _OTA_SERVER["started"] = True
@@ -11420,7 +11436,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.130"
+SIDEBOT_VERSION = "2026.11.25.131"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
