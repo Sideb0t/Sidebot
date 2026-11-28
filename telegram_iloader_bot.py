@@ -11544,7 +11544,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.151"
+SIDEBOT_VERSION = "2026.11.25.152"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11749,7 +11749,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 if not _exe:
                     return False, "sideloader binary not found"
                 _ensure_tunnel_ready()
-                _pf = find_pairing_file()
+                _pf, _ = find_pairing_file()
                 if not _pf:
                     return False, "rp_pairing_file.plist not found"
                 _cmd = [_exe] + list(_sub_args) + [
@@ -11827,7 +11827,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 if not _exe:
                     return {"ok": False, "text": "sideloader not found"}
                 _ensure_tunnel_ready()
-                _pf = find_pairing_file()
+                _pf, _ = find_pairing_file()
                 if not _pf:
                     return {"ok": False, "text": "rp_pairing_file.plist not found"}
                 _cmd = [_exe, "location", "--lat", str(_lat), "--lon", str(_lon),
