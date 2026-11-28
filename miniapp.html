@@ -2300,22 +2300,11 @@ function startJobPoll(jid, label, kind){
           if(_lcBtn && !_lcBtn._bound){
             _lcBtn._bound = 1;
             _lcBtn.addEventListener('click', function(){
-              fetch('/miniapp-cert-export?kind=p12&t=' + encodeURIComponent(apiToken()))
-                .then(function(res){
-                  if(!res.ok) return res.json().catch(function(){return {};}).then(function(j){ throw new Error(j.error || ('HTTP ' + res.status)); });
-                  var cd = res.headers.get('Content-Disposition') || '';
-                  var m = /filename="?([^"]+)"?/i.exec(cd);
-                  var fname = m ? m[1] : 'sidebot.p12';
-                  return res.blob().then(function(b){ return {blob:b, fname:fname}; });
-                })
-                .then(function(x){
-                  var u = URL.createObjectURL(x.blob);
-                  var a = document.createElement('a');
-                  a.href = u; a.download = x.fname;
-                  document.body.appendChild(a); a.click(); a.remove();
-                  setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
-                })
-                .catch(function(e){ toast('❌ ' + ((e && e.message) || 'Не вдалося завантажити .p12'), true); });
+              var dlUrl = '/miniapp-cert-export?kind=p12&t=' + encodeURIComponent(apiToken());
+              fetch(dlUrl, {method: 'GET'}).then(function(res){
+                if(!res.ok) throw new Error('HTTP ' + res.status);
+                window.location.href = dlUrl;
+              }).catch(function(e){ toast('❌ ' + ((e && e.message) || 'Не вдалося завантажити .p12'), true); });
             });
           }
         }
@@ -2475,18 +2464,7 @@ function showDetail(cmd, text, items){
         var url = '/miniapp-cert-export?cid=' + encodeURIComponent(it.cid) + '&kind=' + encodeURIComponent(kind) + '&t=' + encodeURIComponent(T_TOKEN || '');
         fetch(url).then(function(resp){
           if(!resp.ok) throw new Error(resp.status === 404 ? 'Файл ще не створено — зʼявиться після першого підпису' : ('HTTP ' + resp.status));
-          var cd = resp.headers.get('Content-Disposition') || '';
-          var m = cd.match(/filename="([^"]+)"/i);
-          var fn = (m && m[1]) ? m[1] : fallbackName;
-          return resp.blob().then(function(bl){ return {bl:bl, fn:fn}; });
-        }).then(function(res){
-          var u = URL.createObjectURL(res.bl);
-          var a = document.createElement('a');
-          a.href = u;
-          a.download = res.fn;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 1500);
+          window.location.href = url;
         }).catch(function(err){
           toast((err && err.message) || 'Не вдалося експортувати', true);
         });

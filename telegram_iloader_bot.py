@@ -8040,7 +8040,7 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
                         _target = PROVISION_PATH
                     else:
                         _cands = []
-                        for _d in (BASE_DIR, os.path.join(BASE_DIR, "profiles")):
+                        for _d in (BASE_DIR, os.path.join(BASE_DIR, "profiles"), os.path.join(BASE_DIR, "certs"), SIBOOT_HOME):
                             if os.path.isdir(_d):
                                 for _fn in os.listdir(_d):
                                     if _fn.lower().endswith(".mobileprovision"):
@@ -8055,7 +8055,7 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
                         _target = P12_PATH
                     else:
                         _cands = []
-                        for _d in (BASE_DIR, os.path.join(BASE_DIR, "profiles")):
+                        for _d in (BASE_DIR, os.path.join(BASE_DIR, "certs"), SIBOOT_HOME, os.path.join(BASE_DIR, "profiles")):
                             if os.path.isdir(_d):
                                 for _fn in os.listdir(_d):
                                     if _fn.lower().endswith(".p12"):
@@ -8072,7 +8072,7 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
                 _cb = _cf.read()
             _fn_out = os.path.basename(_target) or ("cert.mobileprovision" if _kind == "provision" else "cert.p12")
             self.send_response(200)
-            self.send_header("Content-Type", "application/octet-stream" if _kind == "provision" else "application/x-pkcs12")
+            self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Disposition", 'attachment; filename="%s"' % _fn_out)
             self.send_header("Content-Length", str(len(_cb)))
             self.send_header("Cache-Control", "no-store")
@@ -11345,7 +11345,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.116"
+SIDEBOT_VERSION = "2026.11.25.117"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
