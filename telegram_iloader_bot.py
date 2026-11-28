@@ -11506,7 +11506,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.143"
+SIDEBOT_VERSION = "2026.11.25.144"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -36721,14 +36721,32 @@ def main():
                         _m = re.search(r'"(?:session_id|id)"\s*:\s*"([^"]+)"', _r.stdout or "")
                         if _m:
                             _MINIS_AUDIO["session_id"] = _m.group(1)
-                            time.sleep(0.3)
+                            time.sleep(0.8)
                             subprocess.run(
                                 ["apple-player", "resume", _m.group(1)],
                                 stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL,
                                 timeout=5,
                             )
-                            print("[%s] [AUDIO] started 44k sid=%s" % (time.strftime("%H:%M:%S"), _m.group(1)), flush=True)
+                            time.sleep(0.4)
+                            _chk0 = subprocess.run(
+                                ["apple-player", "status", _m.group(1)],
+                                capture_output=True, text=True, timeout=5,
+                            )
+                            if '"paused"' in (_chk0.stdout or ""):
+                                subprocess.run(
+                                    ["apple-player", "resume", _m.group(1)],
+                                    stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL,
+                                    timeout=5,
+                                )
+                                time.sleep(0.3)
+                                _chk0 = subprocess.run(
+                                    ["apple-player", "status", _m.group(1)],
+                                    capture_output=True, text=True, timeout=5,
+                                )
+                            _st0 = "playing" if '"playing"' in (_chk0.stdout or "") else "paused"
+                            print("[%s] [AUDIO] started 44k sid=%s status=%s" % (time.strftime("%H:%M:%S"), _m.group(1), _st0), flush=True)
                         _ticks = 0
                         while not _MINIS_AUDIO["stop"]:
                             for _ in range(5):
