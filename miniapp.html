@@ -2260,6 +2260,11 @@ function startJobPoll(jid, label, kind){
       }
       if(r.status === 'need_2fa'){ showJob(''); show2faPanel('need_2fa', r.text || ''); return; }
       if(r.status === 'need_choice'){ showJob(''); show2faPanel('need_choice', r.text || '', r.options || []); return; }
+    }).catch(function(err){
+      if(err && String(err.message || '').indexOf('http 404') >= 0){
+        clearInterval(jobTimer); jobTimer = null; currentJob = null; hideJob();
+      }
+    });
       clearInterval(jobTimer); jobTimer = null;
       var _kind = currentJobKind;
       if(useAppsCard){

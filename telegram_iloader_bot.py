@@ -33,6 +33,44 @@ import html
 import http.client
 import http.server
 import ipaddress
+import os as _os_mod
+import sys as _sys_mod
+import time as _time_mod
+
+class _TeeLog:
+    def __init__(self, orig, path):
+        self.orig = orig
+        self.f = open(path, "a", encoding="utf-8", errors="replace", buffering=1)
+    def write(self, s):
+        try:
+            self.orig.write(s)
+        except Exception:
+            pass
+        try:
+            self.f.write(s)
+        except Exception:
+            pass
+    def flush(self):
+        try:
+            self.orig.flush()
+        except Exception:
+            pass
+        try:
+            self.f.flush()
+        except Exception:
+            pass
+    def isatty(self):
+        try:
+            return self.orig.isatty()
+        except Exception:
+            return False
+
+try:
+    if _sys_mod.stdout.isatty():
+        _sys_mod.stdout = _TeeLog(_sys_mod.stdout, "/tmp/bot.log")
+        _sys_mod.stderr = _TeeLog(_sys_mod.stderr, "/tmp/bot.log")
+except Exception:
+    pass
 import json
 import re
 import os
@@ -8563,8 +8601,19 @@ fetch('/launch-api/'+encodeURIComponent(b)).then(function(r){return r.json();}).
         self._serve_file(False)
 
     def do_POST(self):
-        if self.path.startswith("/miniapp-api/"):
-            print("[HTTP_POST] %s" % self.path.split("?")[0], flush=True)
+        _t0 = time.monotonic()
+        _p_short = self.path.split("?")[0]
+        _is_api = _p_short.startswith("/miniapp-api")
+        if _is_api:
+            print("[%s] [HTTP_POST] %s" % (time.strftime("%H:%M:%S"), _p_short), flush=True)
+        try:
+            self._do_POST_inner()
+        finally:
+            if _is_api:
+                _ms = int((time.monotonic() - _t0) * 1000)
+                print("[%s] [HTTP_POST_DONE] %s %dms" % (time.strftime("%H:%M:%S"), _p_short, _ms), flush=True)
+
+    def _do_POST_inner(self):
         _path = urllib.parse.urlsplit(self.path).path
         if _path in ("/v1/chat/completions", "/chat/completions"):
             self._keepalive_llm_post()
@@ -9302,6 +9351,19 @@ def _ensure_ota_server():
                     _http_q.task_done()
         for _wi in range(8):
             threading.Thread(target=_http_worker, name="http-%d" % _wi, daemon=True).start()
+        def _watchdog_loop():
+            _last_n = -1
+            _ticks = 0
+            while True:
+                time.sleep(15)
+                _ticks += 1
+                _qsz = _http_q.qsize()
+                _th = [t.name for t in threading.enumerate() if not t.name.startswith("http-")]
+                if _qsz > 0 or len(_th) != _last_n or _ticks % 4 == 0:
+                    _last_n = len(_th)
+                    print("[%s] [WATCHDOG] q=%d threads=%d (%s)" % (
+                        time.strftime("%H:%M:%S"), _qsz, len(_th), ",".join(_th[:12])), flush=True)
+        threading.Thread(target=_watchdog_loop, name="watchdog", daemon=True).start()
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         _OTA_SERVER["httpd"] = httpd
         _OTA_SERVER["started"] = True
@@ -11446,7 +11508,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.139"
+SIDEBOT_VERSION = "2026.11.25.140"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
