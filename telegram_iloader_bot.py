@@ -11506,7 +11506,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.145"
+SIDEBOT_VERSION = "2026.11.25.146"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -36757,7 +36757,7 @@ def main():
                             if _MINIS_AUDIO["stop"]:
                                 break
                             _ticks += 1
-                            if _ticks % 8 == 1 and shutil.which("apple-location"):
+                            if _ticks % 2 == 1 and shutil.which("apple-location"):
                                 try:
                                     subprocess.run(
                                         ["apple-location", "current", "--accuracy", "km", "--compact", "-q"],
