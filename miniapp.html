@@ -2271,6 +2271,7 @@ function startJobPoll(jid, label, kind){
           if(el('jobLogsWrap')) el('jobLogsWrap').classList.remove('hidden');
         }
         if(useAppsCard && el('aiLogsWrap')) el('aiLogsWrap').classList.remove('hidden');
+        if(typeof window.autoCopyErrorLog === 'function') window.autoCopyErrorLog(r.text, r.logs);
       } else if(r.toggle === 'off' || r.toggle === 'on'){
         currentJob = null;
         if(toggleHideTimer) clearTimeout(toggleHideTimer);
@@ -3941,6 +3942,35 @@ if(!S.loaded){ refreshState(); }
         if(typeof toast === 'function') toast('❌ Export: ' + e.message);
       });
   };
+  window.autoCopyErrorLog = function(errText, logsArr){
+    var parts = [];
+    if(errText) parts.push(String(errText));
+    if(Array.isArray(logsArr) && logsArr.length) parts.push(logsArr.slice(-40).join('\n'));
+    var baseTxt = parts.join('\n\n');
+    function tryCopy(txt){
+      if(!txt) return;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(function(){
+          if(typeof toast === 'function') toast(T('logCopied'));
+        }).catch(function(){
+          try{
+            var ta = document.createElement('textarea');
+            ta.value = txt; ta.setAttribute('readonly','');
+            ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+            document.body.appendChild(ta); ta.focus(); ta.select();
+            if(document.execCommand('copy') && typeof toast === 'function') toast(T('logCopied'));
+            ta.remove();
+          }catch(_e){}
+        });
+      }
+    }
+    fetch('/miniapp-botlog', {cache:'no-store'}).then(function(r){
+      return r.ok ? r.text() : '';
+    }).then(function(bt){
+      var finalTxt = bt ? (baseTxt ? (baseTxt + '\n\n--- bot.log ---\n' + bt.slice(-3000)) : bt.slice(-3500)) : baseTxt;
+      tryCopy(finalTxt);
+    }).catch(function(){ tryCopy(baseTxt); });
+  };
   window.copyBotLog = function(btn){
     var orig = btn ? btn.textContent : '';
     if(btn) btn.textContent = '⏳...';
@@ -4265,6 +4295,7 @@ if(!S.loaded){ refreshState(); }
                     }).catch(function(){ renderOb(); });
                 }
                 pairMsg = st.text || (st.status === 'done' ? t('pOk') : t('pBad'));
+                if(st.status !== 'done' && typeof window.autoCopyErrorLog === 'function') window.autoCopyErrorLog(pairMsg, st.logs);
                 renderOb();
               }
             }).catch(function(){});
