@@ -11350,7 +11350,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.120"
+SIDEBOT_VERSION = "2026.11.25.121"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -36510,7 +36510,8 @@ def main():
             print("deleteWebhook failed (webhook may already be gone): %s" % e, flush=True)
         threading.Thread(target=register_bot_commands, daemon=True).start()
         threading.Thread(target=_tools_update_loop, daemon=True).start()
-    threading.Thread(target=_ensure_alpine_gcompat, daemon=True).start()
+    if not os.path.exists("/lib/ld-linux-aarch64.so.1"):
+        threading.Thread(target=_ensure_alpine_gcompat, daemon=True).start()
     # Full Tailscale: the local OTA server must be up from the
     # start, not only after the next signing, so Serve links
     # from earlier publishes keep working after a restart.

@@ -197,7 +197,7 @@ fi
 grep -q '^P12_PASSWORD=' "$ENV_FILE" 2>/dev/null || printf 'P12_PASSWORD=1\n' >> "$ENV_FILE"
 grep -q '^OTA_PORT=' "$ENV_FILE" 2>/dev/null || printf 'OTA_PORT=8080\n' >> "$ENV_FILE"
 
-pkill -9 -f telegram_iloader_bot.py 2>/dev/null || true
+killall -9 python3 2>/dev/null || true
 sleep 0.3
 for _rc in "$HOME/.profile" "$HOME/.ashrc" "$HOME/.bashrc"; do
   [ -f "$_rc" ] || touch "$_rc" 2>/dev/null || true
@@ -210,7 +210,7 @@ done
 BOT_ARGS=""
 [ "$LOCAL_FLAG" = "1" ] && BOT_ARGS="--local"
 if [ "$BG_FLAG" = "1" ]; then
-  nohup python3 "$DIR/telegram_iloader_bot.py" $BOT_ARGS >> /tmp/bot.log 2>&1 &
+  nohup python3 "$DIR/telegram_iloader_bot.py" $BOT_ARGS > /tmp/bot.log 2>&1 &
   _PID=$!
   _VER="$(python3 -c 'import json;print(json.load(open("'"$DIR"'/version.json"))["version"])' 2>/dev/null || echo '?')"
   _VPN="$(python3 -c 'import socket;s=socket.socket();s.settimeout(0.4);print("OPEN" if not s.connect_ex(("10.7.0.1",49152)) else "CLOSED")' 2>/dev/null || echo '?')"
