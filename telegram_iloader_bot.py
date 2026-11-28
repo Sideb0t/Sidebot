@@ -11544,7 +11544,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.153"
+SIDEBOT_VERSION = "2026.11.25.154"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -14418,20 +14418,36 @@ def _miniapp_pairing_upload(handler):
         if _uid is None:
             handler._miniapp_api_reply(403, {"ok": False, "error": "forbidden"})
             return
-        with open(_saved, "rb") as _pf:
-            _head = _pf.read(32)
-        if not (_head.startswith(b"bplist") or b"<?xml" in _head or b"<plist" in _head):
+        try:
+            with open(_saved, "rb") as _pf:
+                _record = plistlib.load(_pf)
+        except Exception:
+            _record = None
+        if not isinstance(_record, dict):
             handler._miniapp_api_reply(400, {"ok": False, "error": "invalid pairing file"})
             return
         _pdir = _pairing_dir()
         os.makedirs(_pdir, exist_ok=True)
         _dst = os.path.join(_pdir, "rp_pairing_file.plist")
-        shutil.copy2(_saved, _dst)
+        _tmp_dst = ""
         try:
-            os.chmod(_dst, 0o600)
-        except Exception:
-            pass
-        handler._miniapp_api_reply(200, {"ok": True, "has_pairing": True, "pairing_path": _dst, "state": _miniapp_state()})
+            _fd, _tmp_dst = tempfile.mkstemp(
+                prefix=".rp_pairing_file-", suffix=".tmp", dir=_pdir)
+            with os.fdopen(_fd, "wb") as _out:
+                with open(_saved, "rb") as _src:
+                    shutil.copyfileobj(_src, _out)
+            os.chmod(_tmp_dst, 0o600)
+            os.replace(_tmp_dst, _dst)
+        finally:
+            if _tmp_dst and os.path.exists(_tmp_dst):
+                try:
+                    os.remove(_tmp_dst)
+                except OSError:
+                    pass
+        # The MiniApp only consumes these pairing fields. Do not build its
+        # full state snapshot on the upload request's critical path.
+        handler._miniapp_api_reply(200, {
+            "ok": True, "has_pairing": True, "pairing_path": _dst})
     except Exception:
         try:
             handler._miniapp_api_reply(500, {"ok": False, "error": "internal"})
