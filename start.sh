@@ -214,8 +214,8 @@ BOT_ARGS=""
 if [ "$BG_FLAG" = "1" ]; then
   nohup python3 "$DIR/telegram_iloader_bot.py" $BOT_ARGS > /tmp/bot.log 2>&1 &
   _PID=$!
-  _VER="$(python3 -c 'import json;print(json.load(open("'"$DIR"'/version.json"))["version"])' 2>/dev/null || echo '?')"
-  _VPN="$(python3 -c 'import socket;s=socket.socket();s.settimeout(0.4);print("OPEN" if not s.connect_ex(("10.7.0.1",49152)) else "CLOSED")' 2>/dev/null || echo '?')"
+  _VER="$(grep -o '"[0-9.]*"' "$DIR/version.json" 2>/dev/null | head -n1 | tr -d '"' || echo '?')"
+  _VPN="CHECK"
   _PAIR="NO"; ([ -f "$DIR/pairing/rp_pairing_file.plist" ] || ls "$DIR/pairing"/*.remote.plist >/dev/null 2>&1) && _PAIR="OK"
   echo "✅ SideBot v${_VER} started in background (PID ${_PID})"
   if [ "$LOCAL_ONLY" = "1" ]; then

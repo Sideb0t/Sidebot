@@ -8549,6 +8549,8 @@ fetch('/launch-api/'+encodeURIComponent(b)).then(function(r){return r.json();}).
             return
         if self._sap_proxy_http("GET"):
             return
+        if self.path.startswith("/miniapp-api/") or self.path.startswith("/sidebot"):
+            print("[HTTP_GET] %s" % self.path.split("?")[0], flush=True)
         if self._serve_miniapp(True):
             return
         self._serve_file(True)
@@ -8559,6 +8561,8 @@ fetch('/launch-api/'+encodeURIComponent(b)).then(function(r){return r.json();}).
         self._serve_file(False)
 
     def do_POST(self):
+        if self.path.startswith("/miniapp-api/"):
+            print("[HTTP_POST] %s" % self.path.split("?")[0], flush=True)
         _path = urllib.parse.urlsplit(self.path).path
         if _path in ("/v1/chat/completions", "/chat/completions"):
             self._keepalive_llm_post()
@@ -11440,7 +11444,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.135"
+SIDEBOT_VERSION = "2026.11.25.136"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
