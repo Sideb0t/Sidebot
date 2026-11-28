@@ -70,8 +70,40 @@ try:
         except Exception:
             pass
     threading.excepthook = _sb_thread_excepthook
+    def _sb_unraisable(unraisable):
+        try:
+            print("[UNRAISABLE] type=%s val=%s obj=%r" % (
+                getattr(unraisable.exc_type, "__name__", unraisable.exc_type),
+                unraisable.exc_value, unraisable.object), flush=True)
+            traceback.print_exception(unraisable.exc_type, unraisable.exc_value, unraisable.exc_traceback)
+        except Exception:
+            pass
+    sys.unraisablehook = _sb_unraisable
 except Exception:
     pass
+
+
+def _log_proc_health(tag="boot"):
+    try:
+        _st = {}
+        with open("/proc/self/status", "r", encoding="utf-8", errors="ignore") as _sf:
+            for _ln in _sf:
+                if ":" in _ln:
+                    _k, _v = _ln.split(":", 1)
+                    _st[_k.strip()] = _v.strip()
+        _rss = _st.get("VmRSS", "?")
+        _vsz = _st.get("VmSize", "?")
+        _thr = _st.get("Threads", "?")
+        _stk = "?"
+        try:
+            import resource as _r2
+            _stk = "%s/%s" % _r2.getrlimit(_r2.RLIMIT_STACK)
+        except Exception:
+            pass
+        print("[HEALTH:%s] pid=%d py_threads=%d proc_threads=%s rss=%s vsz=%s stack=%s" % (
+            tag, os.getpid(), threading.active_count(), _thr, _rss, _vsz, _stk), flush=True)
+    except Exception:
+        pass
 import time
 import traceback
 import urllib.request
@@ -11371,7 +11403,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.128"
+SIDEBOT_VERSION = "2026.11.25.129"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11587,6 +11619,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     if not _ok_p:
                         _ok_p = _pair_via_siboot_minis(chat_id, api_jid=_jid)
                     _msg = ("✅ Paired! rp_pairing_file.plist saved." if LOCAL_ONLY else "✅ Paired! Check Telegram.") if _ok_p else "Pairing failed"
+                    _log_proc_health("after_pair")
                     _miniapp_job_set(_jid, "done" if _ok_p else "error", _msg)
                 except Exception as _pe:
                     _miniapp_job_set(_jid, "error", str(_pe))
@@ -36521,6 +36554,7 @@ def main():
         print("Killed %d old bot process(es)." % _k, flush=True)
     if LOCAL_ONLY:
         print("SideBot Local Mode started (Minis: %s, phone %s:%d)." % (MINIS_MODE, MINIS_PHONE_HOST, MINIS_PHONE_PORT), flush=True)
+        _log_proc_health("boot")
     else:
         print("Telegram iloader bot started (Minis: %s, phone %s:%d). Owner: %s" % (MINIS_MODE, MINIS_PHONE_HOST, MINIS_PHONE_PORT, OWNER_ID), flush=True)
     threading.Thread(target=_auto_refresh_loop, daemon=True).start()
