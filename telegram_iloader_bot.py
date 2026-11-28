@@ -11440,7 +11440,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.134"
+SIDEBOT_VERSION = "2026.11.25.135"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -36711,8 +36711,10 @@ def main():
                                 _m = re.search(r'"(?:session_id|id)"\s*:\s*"([^"]+)"', _r.stdout or "")
                                 if _m:
                                     _MINIS_AUDIO["session_id"] = _m.group(1)
-                            except Exception:
-                                pass
+                                else:
+                                    print("[AUDIO] play rc=%s out=%s err=%s" % (_r.returncode, (_r.stdout or "").strip()[:120], (_r.stderr or "").strip()[:120]), flush=True)
+                            except Exception as _ae:
+                                print("[AUDIO] loop err=%s" % _ae, flush=True)
                     except Exception:
                         pass
                 threading.Thread(target=_minis_audio_keepalive, daemon=True).start()
