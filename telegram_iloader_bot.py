@@ -11506,7 +11506,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.142"
+SIDEBOT_VERSION = "2026.11.25.143"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -36703,15 +36703,15 @@ def main():
                         _MINIS_AUDIO["stop"] = False
                     except Exception:
                         pass
-                    _wav = "/tmp/keepalive_silence.wav"
-                    _dur = 300
+                    _wav = "/tmp/keepalive_44k.wav"
+                    _dur = 60
                     try:
-                        if not os.path.exists(_wav) or os.path.getsize(_wav) < 8000 * 2 * _dur:
+                        if not os.path.exists(_wav) or os.path.getsize(_wav) < 44100 * 4 * _dur:
                             with wave.open(_wav, "wb") as _wf:
-                                _wf.setnchannels(1)
+                                _wf.setnchannels(2)
                                 _wf.setsampwidth(2)
-                                _wf.setframerate(8000)
-                                _wf.writeframes(b"\x00\x00" * 8000 * _dur)
+                                _wf.setframerate(44100)
+                                _wf.writeframes(b"\x00\x00\x00\x00" * 44100 * _dur)
                         _r = subprocess.run(
                             ["apple-player", "play", _wav],
                             capture_output=True,
@@ -36721,6 +36721,14 @@ def main():
                         _m = re.search(r'"(?:session_id|id)"\s*:\s*"([^"]+)"', _r.stdout or "")
                         if _m:
                             _MINIS_AUDIO["session_id"] = _m.group(1)
+                            time.sleep(0.3)
+                            subprocess.run(
+                                ["apple-player", "resume", _m.group(1)],
+                                stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL,
+                                timeout=5,
+                            )
+                            print("[%s] [AUDIO] started 44k sid=%s" % (time.strftime("%H:%M:%S"), _m.group(1)), flush=True)
                         _ticks = 0
                         while not _MINIS_AUDIO["stop"]:
                             for _ in range(5):
@@ -36742,7 +36750,15 @@ def main():
                                     pass
                             _sid = _MINIS_AUDIO.get("session_id")
                             try:
-                                if _sid and _ticks < 45:
+                                if _sid and _ticks < 9:
+                                    _sr_chk = subprocess.run(
+                                        ["apple-player", "status", _sid],
+                                        capture_output=True,
+                                        text=True,
+                                        timeout=5,
+                                    )
+                                    if _sr_chk.returncode == 0 and '"playing"' in (_sr_chk.stdout or ""):
+                                        continue
                                     _rr = subprocess.run(
                                         ["apple-player", "resume", _sid],
                                         capture_output=True,
@@ -36753,7 +36769,7 @@ def main():
                                         continue
                                     print("[%s] [AUDIO] resume rc=%s err=%s -> re-playing" % (
                                         time.strftime("%H:%M:%S"), _rr.returncode, (_rr.stderr or _rr.stdout or "").strip()[:120]), flush=True)
-                                if _sid and _ticks >= 45:
+                                if _sid and _ticks >= 9:
                                     _ticks = 0
                                     _sr = subprocess.run(
                                         ["apple-player", "seek", _sid, "0"],
