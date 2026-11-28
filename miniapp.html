@@ -2224,9 +2224,6 @@ function startJobPoll(jid, label, kind){
     tries++;
     if(tries > 450){ clearInterval(jobTimer); jobTimer = null; hideJob(); toast(T('stillRunning')); return; }
     apiPost('miniapp-api/status', {token: apiToken(), job: jid}, 15000).then(function(r){
-      if(r && r.ok === false && (r.text === 'unknown job' || r.httpStatus === 404)){
-        clearInterval(jobTimer); jobTimer = null; currentJob = null; hideJob(); return;
-      }
       if(!r || !r.ok) return; // transient error: keep polling
       if(useAppsCard){
         setAppsCard(r.text || '', typeof r.pct === 'number' ? r.pct : null, r.logs || [], false, r.open_url || '');
@@ -2321,11 +2318,7 @@ function startJobPoll(jid, label, kind){
         refreshState();
       }
       else { toast(r.text || T('continuingChat')); refreshState(); }
-    }).catch(function(err){
-      if(err && String(err.message || '').indexOf('http 404') >= 0){
-        clearInterval(jobTimer); jobTimer = null; currentJob = null; hideJob();
-      }
-    });
+    }).catch(function(){});
   }
   pollOnce(); // first poll at once: the bot must see the app is open before the job can finish
   jobTimer = setInterval(pollOnce, 1000);
@@ -4290,12 +4283,8 @@ if(!S.loaded){ refreshState(); }
             fetch('/miniapp-api/status', {
               method:'POST', headers:{'Content-Type':'application/json'},
               body: JSON.stringify({job: jid, token: tok})
-            }).then(function(r){
-              if(r.status === 404){ clearInterval(iv); return null; }
-              return r.json();
-            }).then(function(st){
+            }).then(function(r){ return r.json(); }).then(function(st){
               if(!st) return;
-              if(st.ok === false && !st.status){ clearInterval(iv); return; }
               if(st.toggle && typeof handleToggle === 'function') handleToggle(jid, st.toggle, st.toggle_name);
               if(st.text) {
                 pairMsg = st.text;

@@ -9355,14 +9355,12 @@ def _ensure_ota_server():
             _last_n = -1
             _ticks = 0
             while True:
-                time.sleep(15)
+                time.sleep(10)
                 _ticks += 1
                 _qsz = _http_q.qsize()
                 _th = [t.name for t in threading.enumerate() if not t.name.startswith("http-")]
-                if _qsz > 0 or len(_th) != _last_n or _ticks % 4 == 0:
-                    _last_n = len(_th)
-                    print("[%s] [WATCHDOG] q=%d threads=%d (%s)" % (
-                        time.strftime("%H:%M:%S"), _qsz, len(_th), ",".join(_th[:12])), flush=True)
+                print("[%s] [WATCHDOG] q=%d threads=%d (%s)" % (
+                    time.strftime("%H:%M:%S"), _qsz, len(_th), ",".join(_th[:12])), flush=True)
         threading.Thread(target=_watchdog_loop, name="watchdog", daemon=True).start()
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         _OTA_SERVER["httpd"] = httpd
@@ -11508,7 +11506,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.141"
+SIDEBOT_VERSION = "2026.11.25.142"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -36753,6 +36751,8 @@ def main():
                                     )
                                     if _rr.returncode == 0:
                                         continue
+                                    print("[%s] [AUDIO] resume rc=%s err=%s -> re-playing" % (
+                                        time.strftime("%H:%M:%S"), _rr.returncode, (_rr.stderr or _rr.stdout or "").strip()[:120]), flush=True)
                                 if _sid and _ticks >= 45:
                                     _ticks = 0
                                     _sr = subprocess.run(
@@ -36779,8 +36779,9 @@ def main():
                                 _m = re.search(r'"(?:session_id|id)"\s*:\s*"([^"]+)"', _r.stdout or "")
                                 if _m:
                                     _MINIS_AUDIO["session_id"] = _m.group(1)
+                                    print("[%s] [AUDIO] play ok sid=%s" % (time.strftime("%H:%M:%S"), _m.group(1)), flush=True)
                                 else:
-                                    print("[AUDIO] play rc=%s out=%s err=%s" % (_r.returncode, (_r.stdout or "").strip()[:120], (_r.stderr or "").strip()[:120]), flush=True)
+                                    print("[%s] [AUDIO] play rc=%s out=%s err=%s" % (time.strftime("%H:%M:%S"), _r.returncode, (_r.stdout or "").strip()[:120], (_r.stderr or "").strip()[:120]), flush=True)
                             except Exception as _ae:
                                 print("[AUDIO] loop err=%s" % _ae, flush=True)
                     except Exception:
