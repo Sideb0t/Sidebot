@@ -59,6 +59,19 @@ try:
     threading.stack_size(128 * 1024)
 except Exception:
     pass
+try:
+    def _sb_thread_excepthook(args):
+        try:
+            _tn = getattr(args.thread, "name", "?") if args.thread else "?"
+            print("[THREAD_ERR] thread=%s active=%d type=%s val=%s" % (
+                _tn, threading.active_count(),
+                getattr(args.exc_type, "__name__", args.exc_type), args.exc_value), flush=True)
+            traceback.print_exception(args.exc_type, args.exc_value, args.exc_traceback)
+        except Exception:
+            pass
+    threading.excepthook = _sb_thread_excepthook
+except Exception:
+    pass
 import time
 import traceback
 import urllib.request
@@ -11358,7 +11371,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.127"
+SIDEBOT_VERSION = "2026.11.25.128"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
