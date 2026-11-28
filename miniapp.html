@@ -4283,8 +4283,12 @@ if(!S.loaded){ refreshState(); }
             fetch('/miniapp-api/status', {
               method:'POST', headers:{'Content-Type':'application/json'},
               body: JSON.stringify({job: jid, token: tok})
-            }).then(function(r){ return r.json(); }).then(function(st){
+            }).then(function(r){
+              if(r.status === 404){ clearInterval(iv); return null; }
+              return r.json();
+            }).then(function(st){
               if(!st) return;
+              if(st.ok === false && !st.status){ clearInterval(iv); return; }
               if(st.toggle && typeof handleToggle === 'function') handleToggle(jid, st.toggle, st.toggle_name);
               if(st.text) {
                 pairMsg = st.text;
@@ -4303,6 +4307,9 @@ if(!S.loaded){ refreshState(); }
                 }
                 pairMsg = st.text || (st.status === 'done' ? t('pOk') : t('pBad'));
                 if(st.status !== 'done' && typeof window.autoCopyErrorLog === 'function') window.autoCopyErrorLog(pairMsg, st.logs);
+                if(st.status === 'done'){
+                  setTimeout(function(){ window.location.reload(); }, 600);
+                }
                 renderOb();
               }
             }).catch(function(){});
@@ -4605,6 +4612,7 @@ if(!S.loaded){ refreshState(); }
           if(d && d.ok){
             if(typeof S !== 'undefined'){ S.has_pairing = true; if(d.pairing_path) S.pairing_path = d.pairing_path; }
             pairMsg = t('pOk');
+            setTimeout(function(){ window.location.reload(); }, 600);
           } else {
             pairMsg = t('pBad');
           }
