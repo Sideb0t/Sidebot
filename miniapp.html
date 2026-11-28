@@ -4283,8 +4283,12 @@ if(!S.loaded){ refreshState(); }
             fetch('/miniapp-api/status', {
               method:'POST', headers:{'Content-Type':'application/json'},
               body: JSON.stringify({job: jid, token: tok})
-            }).then(function(r){ return r.json(); }).then(function(st){
+            }).then(function(r){
+              if(r.status === 404){ clearInterval(iv); return null; }
+              return r.json();
+            }).then(function(st){
               if(!st) return;
+              if(st.ok === false && !st.status){ clearInterval(iv); return; }
               if(st.toggle && typeof handleToggle === 'function') handleToggle(jid, st.toggle, st.toggle_name);
               if(st.text) {
                 pairMsg = st.text;
