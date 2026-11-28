@@ -37,6 +37,14 @@ import json
 import re
 import os
 import plistlib
+try:
+    import resource as _res
+    _soft, _hard = _res.getrlimit(_res.RLIMIT_STACK)
+    _target = 2 * 1024 * 1024
+    if _soft == _res.RLIM_INFINITY or _soft > _target:
+        _res.setrlimit(_res.RLIMIT_STACK, (_target, _hard))
+except Exception:
+    pass
 import secrets
 import select
 import shutil
@@ -11350,7 +11358,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.124"
+SIDEBOT_VERSION = "2026.11.25.125"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
