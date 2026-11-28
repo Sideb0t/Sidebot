@@ -8125,6 +8125,20 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
             except Exception:
                 pass
             return True
+        if _path == "/miniapp-screenshot":
+            _sp = "/tmp/iphone-screen.png"
+            if not os.path.isfile(_sp):
+                self._miniapp_api_reply(404, {"ok": False, "error": "no screenshot"})
+                return
+            with open(_sp, "rb") as _f:
+                _b = _f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(_b)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(_b)
+            return
         if _path == "/miniapp-cert-export":
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             _cid = (_qs.get("cid") or [""])[0].strip()
@@ -11530,7 +11544,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.149"
+SIDEBOT_VERSION = "2026.11.25.150"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11729,6 +11743,146 @@ def _miniapp_api_dispatch(cmd, chat_id):
             _names = _ms_get("cell_names") or {}
             _sc = (_names.get(_which) if isinstance(_names, dict) else "") or ("TurnOffData" if _which == "off" else "TurnOnData")
             return {"ok": True, "toggle": _which, "toggle_name": _sc}
+        if _action in ("tool_diag", "tool_location", "tool_devmode", "tool_jit", "tool_syslog", "tool_crashes", "tool_screenshot"):
+            def _run_sl_tool(_sub_args, _to=30):
+                _exe = _find_sideloader()
+                if not _exe:
+                    return False, "sideloader binary not found"
+                _ensure_tunnel_ready(chat_id, None)
+                _pf = _resolve_pairing_file()
+                if not _pf:
+                    return False, "rp_pairing_file.plist not found"
+                _cmd = [_exe] + list(_sub_args) + [
+                    "--plain", "--home", SIBOOT_HOME,
+                    "--pairing-file", _pf,
+                    "--device-ip", MINIS_PHONE_HOST, "--port", "49152",
+                ]
+                try:
+                    _r = subprocess.run(_cmd, capture_output=True, text=True, timeout=_to)
+                    _out = ((_r.stdout or "") + "\n" + (_r.stderr or "")).strip()
+                    return (_r.returncode == 0), _out
+                except Exception as _e:
+                    return False, str(_e)
+
+            if _action == "tool_diag":
+                _da = str(cmd.get("sub") or "info")
+                _fl = ["--reboot"] if _da == "reboot" else (["--shutdown"] if _da == "shutdown" else [])
+                _ok, _out = _run_sl_tool(["diag"] + _fl, _to=25)
+                if not _ok:
+                    return {"ok": False, "text": _out[-600:] if _out else "diag failed"}
+                if _da in ("reboot", "shutdown"):
+                    return {"ok": True, "text": "✅ " + _da + " sent"}
+                _kv = {}
+                for _ln in _out.splitlines():
+                    if _ln.startswith(("DIAG_BAT ", "DIAG_GG ")):
+                        _part = _ln.split(" ", 1)[1]
+                        if "=" in _part:
+                            _k, _v = _part.split("=", 1)
+                            _kv[_k.strip()] = _v.strip()
+                _lines = []
+                if "CycleCount" in _kv:
+                    _lines.append("🔁 Цикли батареї: " + _kv["CycleCount"])
+                try:
+                    _des = float(_kv.get("DesignCapacity") or 0)
+                    _raw = float(_kv.get("AppleRawMaxCapacity") or _kv.get("NominalChargeCapacity") or 0)
+                    if _des > 0 and _raw > 0:
+                        _pct = min(100, int(round(_raw * 100.0 / _des)))
+                        _lines.append(f"🔋 Здоровʼя: ~{_pct}% ({int(_raw)} / {int(_des)} mAh)")
+                except Exception:
+                    pass
+                try:
+                    if "Temperature" in _kv:
+                        _tc = float(_kv["Temperature"]) / 100.0
+                        _lines.append(f"🌡️ Температура: {_tc:.1f} °C")
+                except Exception:
+                    pass
+                if "CurrentCapacity" in _kv:
+                    _lines.append("⚡ Заряд: " + _kv["CurrentCapacity"] + "%")
+                if "Voltage" in _kv:
+                    _lines.append("🔌 Напруга: " + _kv["Voltage"] + " mV")
+                _summary = "\n".join(_lines) if _lines else _out[-800:]
+                return {"ok": True, "text": _summary, "raw": _out}
+
+            if _action == "tool_location":
+                _old_lp = globals().get("_SIDEBOT_LOC_PROC")
+                if _old_lp is not None:
+                    try:
+                        _old_lp.terminate()
+                        _old_lp.wait(timeout=2)
+                    except Exception:
+                        try:
+                            _old_lp.kill()
+                        except Exception:
+                            pass
+                    globals()["_SIDEBOT_LOC_PROC"] = None
+                if cmd.get("clear"):
+                    _ok, _out = _run_sl_tool(["location", "--clear"], _to=20)
+                    return {"ok": _ok, "text": "📍 GPS скинуто на реальну" if _ok else (_out[-400:] or "clear failed")}
+                try:
+                    _lat = float(cmd.get("lat"))
+                    _lon = float(cmd.get("lon"))
+                except Exception:
+                    return {"ok": False, "text": "Невірні координати (lat/lon)"}
+                _exe = _find_sideloader()
+                if not _exe:
+                    return {"ok": False, "text": "sideloader not found"}
+                _ensure_tunnel_ready(chat_id, None)
+                _pf = _resolve_pairing_file()
+                if not _pf:
+                    return {"ok": False, "text": "rp_pairing_file.plist not found"}
+                _cmd = [_exe, "location", "--lat", str(_lat), "--lon", str(_lon),
+                        "--plain", "--home", SIBOOT_HOME, "--pairing-file", _pf,
+                        "--device-ip", MINIS_PHONE_HOST, "--port", "49152"]
+                _lp = subprocess.Popen(_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                globals()["_SIDEBOT_LOC_PROC"] = _lp
+                _deadline = time.time() + 8.0
+                _got = []
+                while time.time() < _deadline:
+                    if _lp.poll() is not None:
+                        _rest = _lp.stdout.read() if _lp.stdout else ""
+                        globals()["_SIDEBOT_LOC_PROC"] = None
+                        return {"ok": False, "text": (_rest or "location exited").strip()[-500:]}
+                    try:
+                        import select as _sel
+                        if _lp.stdout and _sel.select([_lp.stdout], [], [], 0.3)[0]:
+                            _ln = _lp.stdout.readline()
+                            if _ln:
+                                _got.append(_ln.strip())
+                                if "LOC_SET" in _ln:
+                                    return {"ok": True, "text": f"📍 GPS встановлено: {_lat:.5f}, {_lon:.5f}"}
+                    except Exception:
+                        time.sleep(0.3)
+                return {"ok": True, "text": f"📍 GPS активний ({_lat:.5f}, {_lon:.5f})"}
+
+            if _action == "tool_devmode":
+                _ok, _out = _run_sl_tool(["devmode"], _to=20)
+                return {"ok": _ok, "text": "🔓 Перевір Параметри → Конфіденційність → Режим розробника" if _ok else (_out[-400:] or "devmode failed")}
+
+            if _action == "tool_jit":
+                _bnd = str(cmd.get("bundle") or "").strip()
+                if not _bnd:
+                    return {"ok": False, "text": "Вкажи Bundle ID"}
+                _ok, _out = _run_sl_tool(["jit", "--ipa", _bnd], _to=30)
+                return {"ok": _ok, "text": f"⚡ JIT активовано для {_bnd}" if _ok else (_out[-500:] or "jit failed"), "raw": _out}
+
+            if _action == "tool_syslog":
+                _ok, _out = _run_sl_tool(["syslog", "--lines", "60"], _to=20)
+                return {"ok": _ok, "text": _out[-3000:] if _out else "syslog empty"}
+
+            if _action == "tool_crashes":
+                _ok, _out = _run_sl_tool(["crashes"], _to=25)
+                _files = [l.split(" ", 1)[1] for l in _out.splitlines() if l.startswith("CRASH_FILE ")]
+                if _ok:
+                    _txt = ("💥 Знайдено крашів (" + str(len(_files)) + "):\n" + "\n".join(_files[:30])) if _files else "✅ Краш-репортів не знайдено"
+                    return {"ok": True, "text": _txt}
+                return {"ok": False, "text": _out[-500:] or "crashes failed"}
+
+            if _action == "tool_screenshot":
+                _ok, _out = _run_sl_tool(["screenshot", "--ipa", "/tmp/iphone-screen.png"], _to=25)
+                if _ok and os.path.isfile("/tmp/iphone-screen.png"):
+                    return {"ok": True, "text": "📸 Скріншот готовий", "image": "/miniapp-screenshot?t=" + str(int(time.time()))}
+                return {"ok": False, "text": _out[-500:] or "screenshot failed"}
+
         if _action == "pair_wifi":
             try:
                 if job.get("proc") is not None:

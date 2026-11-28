@@ -615,6 +615,63 @@
       </div>
     </details>
 
+    <details class="card" id="sbToolsCard" style="padding:10px 14px;margin-bottom:10px">
+      <summary style="cursor:pointer;font-size:14px;font-weight:700;color:#fff;list-style:none;display:flex;align-items:center;justify-content:space-between">
+        <span style="display:inline-flex;align-items:center;gap:8px"><svg class="sb-svg" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> <span data-i18n="secToolsTitle">Інструменти iPhone (Sideloader)</span></span>
+        <span style="font-size:12px;color:var(--gray)">▾</span>
+      </summary>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:12px">
+        <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
+          <div style="font-weight:700;font-size:13px" data-i18n="toolDiagTitle">🔋 Батарея та діагностика</div>
+          <div class="meta" style="margin:3px 0 7px" data-i18n="toolDiagDesc">Показує реальне здоровʼя батареї, цикли зарядки, температуру й напругу через LocalDevVPN.</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="tlDiagBtn" style="margin:0;flex:1" data-i18n="toolDiagBtn">Перевірити</button>
+            <button class="btn ghost" id="tlRebootBtn" style="margin:0;width:auto;padding:8px 12px" data-i18n="toolRebootBtn">Ребут</button>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
+          <div style="font-weight:700;font-size:13px" data-i18n="toolLocTitle">📍 Підміна GPS</div>
+          <div class="meta" style="margin:3px 0 7px" data-i18n="toolLocDesc">Тимчасово задає будь-які координати на iPhone (для карт, ігор) до скидання.</div>
+          <div style="display:flex;gap:6px;margin-bottom:6px">
+            <input id="tlLat" type="text" placeholder="51.3397" value="51.3397" style="flex:1;min-width:0">
+            <input id="tlLon" type="text" placeholder="12.3731" value="12.3731" style="flex:1;min-width:0">
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="tlLocSetBtn" style="margin:0;flex:1" data-i18n="toolLocSet">Задати GPS</button>
+            <button class="btn ghost" id="tlLocClrBtn" style="margin:0;flex:1" data-i18n="toolLocClr">Скинути</button>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
+          <div style="font-weight:700;font-size:13px" data-i18n="toolJitTitle">⚡ Запуск із JIT</div>
+          <div class="meta" style="margin:3px 0 7px" data-i18n="toolJitDesc">Запускає встановлений додаток із налагодженням, щоб працював JIT без ПК.</div>
+          <div style="display:flex;gap:6px">
+            <input id="tlJitBundle" type="text" placeholder="com.kdt.livecontainer..." style="flex:1;min-width:0">
+            <button class="btn" id="tlJitBtn" style="margin:0;width:auto;padding:8px 14px" data-i18n="toolJitBtn">JIT</button>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
+          <div style="font-weight:700;font-size:13px" data-i18n="toolDevTitle">🔓 Режим розробника</div>
+          <div class="meta" style="margin:3px 0 7px" data-i18n="toolDevDesc">Відкриває перемикач Режиму розробника в Параметрах → Конфіденційність.</div>
+          <button class="btn ghost" id="tlDevBtn" style="margin:0" data-i18n="toolDevBtn">Показати</button>
+        </div>
+        <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
+          <div style="font-weight:700;font-size:13px" data-i18n="toolLogTitle">📜 Syslog і краш-логи</div>
+          <div class="meta" style="margin:3px 0 7px" data-i18n="toolLogDesc">Знімає останні 60 рядків системного журналу iPhone або список краш-репортів.</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn ghost" id="tlSysBtn" style="margin:0;flex:1" data-i18n="toolSysBtn">Syslog</button>
+            <button class="btn ghost" id="tlCrashBtn" style="margin:0;flex:1" data-i18n="toolCrashBtn">Краші</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:13px" data-i18n="toolScrTitle">📸 Скріншот iPhone</div>
+          <div class="meta" style="margin:3px 0 7px" data-i18n="toolScrDesc">Робить знімок екрана iPhone по тунелю та показує його прямо тут.</div>
+          <button class="btn ghost" id="tlScrBtn" style="margin:0" data-i18n="toolScrBtn">Зробити</button>
+        </div>
+        <pre id="sbToolOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin:0"></pre>
+        <img id="sbToolImg" class="hidden" style="width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.14)" alt="iPhone Screenshot">
+      </div>
+    </details>
+
     <details class="card" style="padding:10px 14px;margin-bottom:10px">
       <summary style="cursor:pointer;font-size:14px;font-weight:700;color:#fff;list-style:none;display:flex;align-items:center;justify-content:space-between">
         <span style="display:inline-flex;align-items:center;gap:8px"><svg class="sb-svg" viewBox="0 0 24 24"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg> <span data-i18n="secSysDiag">Система та діагностика</span></span>
@@ -853,6 +910,13 @@ en: {
   srcOn:"Enabled", srcOff:"Disabled",
   refresh:"Refresh", resign:"Re-sign", reinstallCache:"Reinstall from cache",
   reinstallSource:"Reinstall from source", infoBtn:"Info", jitBtn:"⚡ JIT",
+  secToolsTitle:"iPhone Tools (Sideloader)",
+  toolDiagTitle:"🔋 Battery & Diagnostics", toolDiagDesc:"Reads real battery health, charge cycles, temperature & voltage over LocalDevVPN.", toolDiagBtn:"Check", toolRebootBtn:"Reboot",
+  toolLocTitle:"📍 GPS Spoofing", toolLocDesc:"Temporarily sets custom GPS coordinates on iPhone (maps, games) until cleared.", toolLocSet:"Set GPS", toolLocClr:"Reset",
+  toolJitTitle:"⚡ Enable JIT", toolJitDesc:"Launches an installed app with debugserver attach so JIT works without a PC.", toolJitBtn:"Run JIT",
+  toolDevTitle:"🔓 Developer Mode", toolDevDesc:"Reveals the Developer Mode toggle in iPhone Settings → Privacy & Security.", toolDevBtn:"Reveal",
+  toolLogTitle:"📜 Syslog & Crash Reports", toolLogDesc:"Fetches the last 60 live iPhone system log lines or recent app crash reports.", toolSysBtn:"Syslog", toolCrashBtn:"Crashes",
+  toolScrTitle:"📸 iPhone Screenshot", toolScrDesc:"Captures a PNG screenshot from your iPhone over the tunnel and shows it below.", toolScrBtn:"Capture",
   signOptsBtn:"⚙️ Sign options…", backupRestore:"Backup & Restore",
   deleteBtn:"Delete", removeRecordBtn:"Remove record only",
   delTitle:'Delete "%s"?', delBody:"The bot uninstalls the app from the phone and deletes its record and files. This cannot be undone.",
@@ -994,6 +1058,13 @@ uk: {
   srcOn:"Увімкнено", srcOff:"Вимкнено",
   refresh:"Оновити", resign:"Перепідписати", reinstallCache:"Перевстановити з кешу",
   reinstallSource:"Перевстановити з джерела", infoBtn:"Інфо", jitBtn:"⚡ JIT",
+  secToolsTitle:"Інструменти iPhone (Sideloader)",
+  toolDiagTitle:"🔋 Батарея та діагностика", toolDiagDesc:"Показує реальне здоровʼя батареї, цикли зарядки, температуру й напругу через LocalDevVPN.", toolDiagBtn:"Перевірити", toolRebootBtn:"Ребут",
+  toolLocTitle:"📍 Підміна GPS", toolLocDesc:"Тимчасово задає будь-які координати на iPhone (для карт, ігор) до скидання.", toolLocSet:"Задати GPS", toolLocClr:"Скинути",
+  toolJitTitle:"⚡ Запуск із JIT", toolJitDesc:"Запускає встановлений додаток із налагодженням, щоб працював JIT без ПК.", toolJitBtn:"Увімкнути JIT",
+  toolDevTitle:"🔓 Режим розробника", toolDevDesc:"Відкриває перемикач Режиму розробника в Параметрах → Конфіденційність.", toolDevBtn:"Показати",
+  toolLogTitle:"📜 Syslog і краш-логи", toolLogDesc:"Знімає останні 60 рядків системного журналу iPhone або список краш-репортів.", toolSysBtn:"Syslog", toolCrashBtn:"Краші",
+  toolScrTitle:"📸 Скріншот iPhone", toolScrDesc:"Робить знімок екрана iPhone по тунелю та показує його прямо тут.", toolScrBtn:"Зробити",
   signOptsBtn:"⚙️ Параметри підпису…", backupRestore:"Бекап і відновлення",
   deleteBtn:"Видалити", removeRecordBtn:"Лише запис",
   delTitle:"Видалити «%s»?", delBody:"Бот зніме додаток з телефона і видалить його запис і файли. Скасувати це не можна.",
@@ -1135,6 +1206,13 @@ ru: {
   srcOn:"Включён", srcOff:"Отключён",
   refresh:"Обновить", resign:"Переподписать", reinstallCache:"Переустановить из кэша",
   reinstallSource:"Переустановить из источника", infoBtn:"Инфо", jitBtn:"⚡ JIT",
+  secToolsTitle:"Инструменты iPhone (Sideloader)",
+  toolDiagTitle:"🔋 Батарея и диагностика", toolDiagDesc:"Показывает реальное здоровье батареи, циклы зарядки, температуру и напряжение через LocalDevVPN.", toolDiagBtn:"Проверить", toolRebootBtn:"Ребут",
+  toolLocTitle:"📍 Подмена GPS", toolLocDesc:"Временно задаёт любые координаты на iPhone (для карт, игр) до сброса.", toolLocSet:"Задать GPS", toolLocClr:"Сбросить",
+  toolJitTitle:"⚡ Запуск с JIT", toolJitDesc:"Запускает установленное приложение с отладкой, чтобы работал JIT без ПК.", toolJitBtn:"Включить JIT",
+  toolDevTitle:"🔓 Режим разработчика", toolDevDesc:"Открывает переключатель Режима разработчика в Настройках → Конфиденциальность.", toolDevBtn:"Показать",
+  toolLogTitle:"📜 Syslog и краш-логи", toolLogDesc:"Снимает последние 60 строк системного журнала iPhone или список краш-репортов.", toolSysBtn:"Syslog", toolCrashBtn:"Краши",
+  toolScrTitle:"📸 Скриншот iPhone", toolScrDesc:"Делает снимок экрана iPhone по туннелю и показывает его прямо здесь.", toolScrBtn:"Сделать",
   signOptsBtn:"⚙️ Параметры подписи…", backupRestore:"Бэкап и восстановление",
   deleteBtn:"Удалить", removeRecordBtn:"Только запись",
   delTitle:"Удалить «%s»?", delBody:"Бот снимет приложение с телефона и удалит его запись и файлы. Отменить это нельзя.",
@@ -1276,6 +1354,13 @@ de: {
   srcOn:"Aktiv", srcOff:"Inaktiv",
   refresh:"Erneuern", resign:"Neu signieren", reinstallCache:"Aus Cache neu installieren",
   reinstallSource:"Aus Quelle neu installieren", infoBtn:"Info", jitBtn:"⚡ JIT",
+  secToolsTitle:"iPhone-Tools (Sideloader)",
+  toolDiagTitle:"🔋 Akku & Diagnose", toolDiagDesc:"Zeigt Akkuzustand, Ladezyklen, Temperatur und Spannung über LocalDevVPN.", toolDiagBtn:"Prüfen", toolRebootBtn:"Neustart",
+  toolLocTitle:"📍 GPS-Simulation", toolLocDesc:"Setzt temporär beliebige GPS-Koordinaten auf dem iPhone bis zum Zurücksetzen.", toolLocSet:"Setzen", toolLocClr:"Zurücksetzen",
+  toolJitTitle:"⚡ JIT aktivieren", toolJitDesc:"Startet eine App mit Debugger-Attach, damit JIT ohne PC funktioniert.", toolJitBtn:"JIT starten",
+  toolDevTitle:"🔓 Entwicklermodus", toolDevDesc:"Blendet den Entwicklermodus in Einstellungen → Datenschutz ein.", toolDevBtn:"Anzeigen",
+  toolLogTitle:"📜 Syslog & Crash-Logs", toolLogDesc:"Holt die letzten 60 Systemlog-Zeilen oder Absturzberichte vom iPhone.", toolSysBtn:"Syslog", toolCrashBtn:"Crashes",
+  toolScrTitle:"📸 iPhone-Screenshot", toolScrDesc:"Erstellt über den Tunnel einen Screenshot und zeigt ihn hier an.", toolScrBtn:"Aufnehmen",
   signOptsBtn:"⚙️ Signieroptionen…", backupRestore:"Backup & Wiederherstellung",
   deleteBtn:"Löschen", removeRecordBtn:"Nur Eintrag",
   delTitle:"„%s“ löschen?", delBody:"Der Bot deinstalliert die App vom Telefon und löscht Eintrag und Dateien. Das lässt sich nicht rückgängig machen.",
@@ -2969,7 +3054,7 @@ function renderApps(){
         else if(c==='reinstall-cache') send({action:'reinstall', bundle:a.b, source:'cache'});
         else if(c==='reinstall-source') send({action:'reinstall', bundle:a.b, source:'source'});
         else if(c==='info') send({action:'info', bundle:a.b});
-        else if(c==='jit') send({action:'jit', bundle:a.b});
+        else if(c==='jit') runSbTool('tool_jit', {bundle:a.b}, b);
         else if(c==='signopts'){
           /* Re-sign + reinstall from the saved original with a
              custom name / Bundle ID / extension choice. */
@@ -4077,6 +4162,48 @@ if(!S.loaded){ refreshState(); }
       return;
     });
   }
+  function runSbTool(action, extra, btn){
+    var outEl = document.getElementById('sbToolOut');
+    var imgEl = document.getElementById('sbToolImg');
+    var oldTxt = btn ? btn.textContent : '';
+    if(btn){ btn.disabled = true; btn.textContent = '⏳'; }
+    if(outEl){ outEl.classList.remove('hidden'); outEl.textContent = '⏳ ...'; }
+    if(imgEl && action === 'tool_screenshot') imgEl.classList.add('hidden');
+    var payload = {action: action, token: apiToken()};
+    if(extra){ for(var k in extra) payload[k] = extra[k]; }
+    apiPost('/miniapp-api', payload, 35000).then(function(r){
+      if(btn){ btn.disabled = false; btn.textContent = oldTxt; }
+      var msg = (r && r.text) || (r && r.ok ? '✅ OK' : '❌ Error');
+      if(outEl){ outEl.classList.remove('hidden'); outEl.textContent = msg; }
+      if(imgEl && r && r.image){ imgEl.src = r.image; imgEl.classList.remove('hidden'); }
+      toast(msg.split('\n')[0], !(r && r.ok));
+    }).catch(function(e){
+      if(btn){ btn.disabled = false; btn.textContent = oldTxt; }
+      var em = '❌ ' + (e && e.message || 'error');
+      if(outEl){ outEl.classList.remove('hidden'); outEl.textContent = em; }
+      toast(em, true);
+    });
+  }
+  window.runSbTool = runSbTool;
+  (function(){
+    function b(id, fn){ var e = document.getElementById(id); if(e) e.addEventListener('click', function(){ fn(e); }); }
+    b('tlDiagBtn', function(e){ runSbTool('tool_diag', {sub:'info'}, e); });
+    b('tlRebootBtn', function(e){ askConfirm('Reboot iPhone?', 'Restart device via diagnostics_relay?', 'Reboot', function(){ runSbTool('tool_diag', {sub:'reboot'}, e); }); });
+    b('tlLocSetBtn', function(e){
+      var la = (document.getElementById('tlLat')||{}).value || '';
+      var lo = (document.getElementById('tlLon')||{}).value || '';
+      runSbTool('tool_location', {lat:la, lon:lo}, e);
+    });
+    b('tlLocClrBtn', function(e){ runSbTool('tool_location', {clear:true}, e); });
+    b('tlJitBtn', function(e){
+      var bnd = ((document.getElementById('tlJitBundle')||{}).value || '').trim();
+      runSbTool('tool_jit', {bundle:bnd}, e);
+    });
+    b('tlDevBtn', function(e){ runSbTool('tool_devmode', {}, e); });
+    b('tlSysBtn', function(e){ runSbTool('tool_syslog', {}, e); });
+    b('tlCrashBtn', function(e){ runSbTool('tool_crashes', {}, e); });
+    b('tlScrBtn', function(e){ runSbTool('tool_screenshot', {}, e); });
+  })();
   var ghBtn = document.getElementById('ghUpdateBtn');
   var _ghAvail = null;
   function _waitReloadAfterUpdate(targetVer){
