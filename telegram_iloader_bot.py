@@ -72,10 +72,9 @@ try:
     threading.excepthook = _sb_thread_excepthook
     def _sb_unraisable(unraisable):
         try:
-            print("[UNRAISABLE] type=%s val=%s obj=%r" % (
+            print("[UNRAISABLE] type=%s val=%s" % (
                 getattr(unraisable.exc_type, "__name__", unraisable.exc_type),
-                unraisable.exc_value, unraisable.object), flush=True)
-            traceback.print_exception(unraisable.exc_type, unraisable.exc_value, unraisable.exc_traceback)
+                unraisable.exc_value), flush=True)
         except Exception:
             pass
     sys.unraisablehook = _sb_unraisable
@@ -84,22 +83,27 @@ except Exception:
 
 
 def _log_proc_health(tag="boot"):
+    _rss = "?"
+    _vsz = "?"
+    _thr = "?"
     try:
-        _st = {}
         with open("/proc/self/status", "r", encoding="utf-8", errors="ignore") as _sf:
             for _ln in _sf:
-                if ":" in _ln:
-                    _k, _v = _ln.split(":", 1)
-                    _st[_k.strip()] = _v.strip()
-        _rss = _st.get("VmRSS", "?")
-        _vsz = _st.get("VmSize", "?")
-        _thr = _st.get("Threads", "?")
-        _stk = "?"
-        try:
-            import resource as _r2
-            _stk = "%s/%s" % _r2.getrlimit(_r2.RLIMIT_STACK)
-        except Exception:
-            pass
+                if _ln.startswith("VmRSS:"):
+                    _rss = _ln.split(":", 1)[1].strip()
+                elif _ln.startswith("VmSize:"):
+                    _vsz = _ln.split(":", 1)[1].strip()
+                elif _ln.startswith("Threads:"):
+                    _thr = _ln.split(":", 1)[1].strip()
+    except Exception:
+        pass
+    _stk = "?"
+    try:
+        import resource as _r2
+        _stk = "%s/%s" % _r2.getrlimit(_r2.RLIMIT_STACK)
+    except Exception:
+        pass
+    try:
         print("[HEALTH:%s] pid=%d py_threads=%d proc_threads=%s rss=%s vsz=%s stack=%s" % (
             tag, os.getpid(), threading.active_count(), _thr, _rss, _vsz, _stk), flush=True)
     except Exception:
@@ -9253,11 +9257,24 @@ def _ensure_ota_server():
         _OTA_SERVER["httpd"] = None
     try:
         os.makedirs(OTA_DIR, exist_ok=True)
+        _http_sem = threading.Semaphore(4)
         class _ReusableHTTPServer(http.server.ThreadingHTTPServer):
             allow_reuse_address = True
             daemon_threads = True
             block_on_close = False
             request_queue_size = 32
+            def process_request_thread(self, request, client_address):
+                try:
+                    super().process_request_thread(request, client_address)
+                finally:
+                    _http_sem.release()
+            def process_request(self, request, client_address):
+                _http_sem.acquire()
+                try:
+                    super().process_request(request, client_address)
+                except Exception:
+                    _http_sem.release()
+                    raise
         httpd = _ReusableHTTPServer(("127.0.0.1", OTA_PORT), _OtaHandler)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         _OTA_SERVER["httpd"] = httpd
@@ -11403,7 +11420,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.129"
+SIDEBOT_VERSION = "2026.11.25.130"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
