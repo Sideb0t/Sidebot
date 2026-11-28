@@ -5,7 +5,7 @@ DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 cd "$DIR"
 export GOMAXPROCS=1
 export GOGC=40
-ulimit -s 8192 2>/dev/null || ulimit -s 2048 2>/dev/null || true
+ulimit -s 2048 2>/dev/null || true
 ulimit -n 4096 2>/dev/null || true
 
 # 1. Install Alpine dependencies if running in Open Minis / Alpine
