@@ -8552,6 +8552,8 @@ fetch('/launch-api/'+encodeURIComponent(b)).then(function(r){return r.json();}).
         if self.path.startswith("/miniapp-api/") or self.path.startswith("/sidebot"):
             print("[HTTP_GET] %s" % self.path.split("?")[0], flush=True)
         if self._serve_miniapp(True):
+            if self.path.startswith("/miniapp-api/") or self.path.startswith("/sidebot"):
+                print("[HTTP_GET_DONE] %s" % self.path.split("?")[0], flush=True)
             return
         self._serve_file(True)
 
@@ -9298,7 +9300,7 @@ def _ensure_ota_server():
                     except Exception:
                         pass
                     _http_q.task_done()
-        for _wi in range(4):
+        for _wi in range(8):
             threading.Thread(target=_http_worker, name="http-%d" % _wi, daemon=True).start()
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         _OTA_SERVER["httpd"] = httpd
@@ -11444,7 +11446,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.136"
+SIDEBOT_VERSION = "2026.11.25.137"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
