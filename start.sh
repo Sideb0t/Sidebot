@@ -214,6 +214,15 @@ BOT_ARGS=""
 if [ "$BG_FLAG" = "1" ]; then
   nohup python3 "$DIR/telegram_iloader_bot.py" $BOT_ARGS > /tmp/bot.log 2>&1 &
   _PID=$!
+  sleep 2
+  _AUD="?"
+  if command -v apple-player >/dev/null 2>&1; then
+    if apple-player list 2>/dev/null | grep -q '"playing"'; then
+      _AUD="PLAYING"
+    else
+      _AUD="PAUSED (stay in Minis 1s)"
+    fi
+  fi
   _VER="$(grep -o '"[0-9.]*"' "$DIR/version.json" 2>/dev/null | head -n1 | tr -d '"' || echo '?')"
   _VPN="CHECK"
   _PAIR="NO"; ([ -f "$DIR/pairing/rp_pairing_file.plist" ] || ls "$DIR/pairing"/*.remote.plist >/dev/null 2>&1) && _PAIR="OK"
@@ -223,7 +232,7 @@ if [ "$BG_FLAG" = "1" ]; then
     echo "🛍️ AppStore: http://127.0.0.1:8080/appstore.html"
     echo "📲 Icon SB:  http://127.0.0.1:8080/sidebot.mobileconfig"
     echo "📲 Icon AS:  http://127.0.0.1:8080/appstore.mobileconfig"
-    echo "🔌 Tunnel:   10.7.0.1:49152 (${_VPN}) | Pairing: ${_PAIR}"
+    echo "🔌 Tunnel:   10.7.0.1:49152 (${_VPN}) | Pairing: ${_PAIR} | Audio: ${_AUD}"
     echo "⚡ Quick:    sb  (or minis://)"
     echo "📜 Logs:     tail -f /tmp/bot.log"
   fi
