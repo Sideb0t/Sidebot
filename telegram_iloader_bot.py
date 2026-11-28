@@ -9278,6 +9278,10 @@ def _ensure_ota_server():
                     break
                 _req, _addr = _item
                 try:
+                    _req.settimeout(15.0)
+                except Exception:
+                    pass
+                try:
                     httpd.finish_request(_req, _addr)
                 except Exception:
                     try:
@@ -11436,7 +11440,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.133"
+SIDEBOT_VERSION = "2026.11.25.134"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
