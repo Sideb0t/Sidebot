@@ -26,6 +26,7 @@ import ast
 import base64
 import csv
 from datetime import date, datetime, timezone, timedelta
+import gc
 import hashlib
 import hmac
 import html
@@ -47,7 +48,7 @@ import sys
 import tempfile
 import threading
 try:
-    threading.stack_size(256 * 1024)
+    threading.stack_size(128 * 1024)
 except Exception:
     pass
 import time
@@ -6067,6 +6068,10 @@ def _pair_via_sidebot_minis(chat_id, api_jid=None, use_cell=None):
     except Exception:
         pass
     if _ok:
+        try:
+            gc.collect()
+        except Exception:
+            pass
         _msg_done = (tr("pair_done_wifi") % "rp_pairing_file.plist" +
                      "\n📁 Збережено в:\n• %s\n• %s" % (
                          os.path.join(_out_dir, "rp_pairing_file.plist"),
@@ -11345,7 +11350,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.118"
+SIDEBOT_VERSION = "2026.11.25.119"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -36647,9 +36652,17 @@ def main():
         _lp = ENV.get("OTA_PORT", "8080").strip() or "8080"
         print("🌐 Local SideBot: http://127.0.0.1:%s/sidebot.html" % _lp, flush=True)
         print("🛍️ Local App Store: http://127.0.0.1:%s/appstore.html" % _lp, flush=True)
+        _gc_tick = 0
         while True:
             if globals().get("_BOT_RESTART_REQUESTED"):
                 _botupdate_do_exec_restart()
+            _gc_tick += 1
+            if _gc_tick >= 15:
+                _gc_tick = 0
+                try:
+                    gc.collect()
+                except Exception:
+                    pass
             time.sleep(2)
     offset = 0
     # Debounce: rapid repeated taps of the same button/command
