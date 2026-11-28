@@ -9349,18 +9349,38 @@ def _ensure_ota_server():
                     except Exception:
                         pass
                     _http_q.task_done()
-        for _wi in range(8):
+        for _wi in range(4):
             threading.Thread(target=_http_worker, name="http-%d" % _wi, daemon=True).start()
+        def _proc_mem():
+            _info = {}
+            try:
+                with open("/proc/self/status", "r") as _sf:
+                    for _ln in _sf:
+                        if _ln.startswith(("VmSize:", "VmRSS:", "VmPeak:", "Threads:")):
+                            _k, _v = _ln.split(":", 1)
+                            _info[_k] = _v.strip()
+            except Exception:
+                pass
+            return "rss=%s vsz=%s thr=%s" % (_info.get("VmRSS", "?"), _info.get("VmSize", "?"), _info.get("Threads", "?"))
         def _watchdog_loop():
-            _last_n = -1
-            _ticks = 0
+            _last_t = time.monotonic()
             while True:
                 time.sleep(10)
-                _ticks += 1
+                _now = time.monotonic()
+                _dt = _now - _last_t
+                _last_t = _now
                 _qsz = _http_q.qsize()
                 _th = [t.name for t in threading.enumerate() if not t.name.startswith("http-")]
-                print("[%s] [WATCHDOG] q=%d threads=%d (%s)" % (
-                    time.strftime("%H:%M:%S"), _qsz, len(_th), ",".join(_th[:12])), flush=True)
+                print("[%s] [WATCHDOG] dt=%.1fs q=%d %s (%s)" % (
+                    time.strftime("%H:%M:%S"), _dt, _qsz, _proc_mem(), ",".join(_th[:10])), flush=True)
+                if _dt > 13.0 or _qsz > 0:
+                    try:
+                        import traceback as _tb
+                        for _tid, _frm in sys._current_frames().items():
+                            _st = _tb.extract_stack(_frm)[-1]
+                            print("  [FRAME %s] %s:%d %s" % (_tid, os.path.basename(_st.filename), _st.lineno, _st.name), flush=True)
+                    except Exception:
+                        pass
         threading.Thread(target=_watchdog_loop, name="watchdog", daemon=True).start()
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         _OTA_SERVER["httpd"] = httpd
@@ -11506,7 +11526,11 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.146"
+try:
+    threading.stack_size(512 * 1024)
+except Exception:
+    pass
+SIDEBOT_VERSION = "2026.11.25.147"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
