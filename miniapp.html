@@ -4307,9 +4307,6 @@ if(!S.loaded){ refreshState(); }
                 }
                 pairMsg = st.text || (st.status === 'done' ? t('pOk') : t('pBad'));
                 if(st.status !== 'done' && typeof window.autoCopyErrorLog === 'function') window.autoCopyErrorLog(pairMsg, st.logs);
-                if(st.status === 'done'){
-                  setTimeout(function(){ window.location.reload(); }, 600);
-                }
                 renderOb();
               }
             }).catch(function(){});
@@ -4612,7 +4609,6 @@ if(!S.loaded){ refreshState(); }
           if(d && d.ok){
             if(typeof S !== 'undefined'){ S.has_pairing = true; if(d.pairing_path) S.pairing_path = d.pairing_path; }
             pairMsg = t('pOk');
-            setTimeout(function(){ window.location.reload(); }, 600);
           } else {
             pairMsg = t('pBad');
           }
