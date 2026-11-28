@@ -11358,7 +11358,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.126"
+SIDEBOT_VERSION = "2026.11.25.127"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -36546,6 +36546,11 @@ def main():
             if shutil.which("apple-player"):
                 def _minis_audio_keepalive():
                     import wave
+                    try:
+                        _minis_audio_stop()
+                        _MINIS_AUDIO["stop"] = False
+                    except Exception:
+                        pass
                     _wav = "/tmp/keepalive_silence.wav"
                     _dur = 300
                     try:
