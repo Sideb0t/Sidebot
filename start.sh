@@ -5,6 +5,7 @@ DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 cd "$DIR"
 export GOMAXPROCS=1
 export GOGC=40
+ulimit -s 512 2>/dev/null || true
 
 # 1. Install Alpine dependencies if running in Open Minis / Alpine
 if command -v apk >/dev/null 2>&1; then
