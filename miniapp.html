@@ -2224,6 +2224,9 @@ function startJobPoll(jid, label, kind){
     tries++;
     if(tries > 450){ clearInterval(jobTimer); jobTimer = null; hideJob(); toast(T('stillRunning')); return; }
     apiPost('miniapp-api/status', {token: apiToken(), job: jid}, 15000).then(function(r){
+      if(r && r.ok === false && (r.text === 'unknown job' || r.httpStatus === 404)){
+        clearInterval(jobTimer); jobTimer = null; currentJob = null; hideJob(); return;
+      }
       if(!r || !r.ok) return; // transient error: keep polling
       if(useAppsCard){
         setAppsCard(r.text || '', typeof r.pct === 'number' ? r.pct : null, r.logs || [], false, r.open_url || '');
