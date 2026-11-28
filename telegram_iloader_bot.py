@@ -1437,6 +1437,16 @@ TEXT = {
 "ru": "Приложение %s не найдено во включённых источниках.",
 "de": "App %s nicht in den aktivierten Quellen gefunden.",
 "en": "App %s not found in the enabled sources."},
+"appid_limit_prompt": {
+"uk": "⚠️ Досягнуто ліміту 10 App IDs за 7 днів!\n\nОбери наявний Bundle ID, щоб використати його для встановлення (новий App ID не створюватиметься).\n\n⚠️ Увага: деякі додатки при заміні Bundle ID можуть працювати несправно (push, iCloud, розширення або перевірка власного ID).",
+"ru": "⚠️ Достигнут лимит 10 App IDs за 7 дней!\n\nВыбери существующий Bundle ID для установки (новый App ID создаваться не будет).\n\n⚠️ Внимание: некоторые приложения при замене Bundle ID могут работать некорректно (push, iCloud, расширения или проверка ID).",
+"de": "⚠️ Limit von 10 App-IDs in 7 Tagen erreicht!\n\nWähle eine vorhandene Bundle-ID für die Installation (keine neue App-ID wird erstellt).\n\n⚠️ Hinweis: Manche Apps funktionieren nach dem Ändern der Bundle-ID möglicherweise nicht richtig (Push, iCloud, Erweiterungen).",
+"en": "⚠️ Limit of 10 App IDs in 7 days reached!\n\nChoose an existing Bundle ID to reuse for this install (no new App ID will be created).\n\n⚠️ Warning: some apps may malfunction with a replaced Bundle ID (push, iCloud, extensions, or bundle checks)."},
+"appid_limit_keep_orig": {
+"uk": "Продовжити зі своїм ID (спробувати)",
+"ru": "Продолжить со своим ID (попробовать)",
+"de": "Mit eigener ID fortfahren (versuchen)",
+"en": "Keep original ID (try anyway)"},
 "miniapp_prog_no_url": {
 "uk": "У %s немає посилання для завантаження.",
 "ru": "У %s нет ссылки для скачивания.",
@@ -10837,6 +10847,83 @@ def _miniapp_build_ota_url(signed_path, bundle, title, ver="1.0"):
     return _itms, ""
 
 
+def _patch_ipa_bundle_id(ipa_path, new_bundle_id):
+    """Rewrite CFBundleIdentifier in Payload/*.app/Info.plist inside an .ipa."""
+    import zipfile as _zf, plistlib as _pl
+    if not new_bundle_id or not os.path.isfile(ipa_path):
+        return False
+    _tmp_ipa = ipa_path + ".rebid.ipa"
+    _patched = False
+    try:
+        with _zf.ZipFile(ipa_path, "r") as _zin, _zf.ZipFile(_tmp_ipa, "w", _zf.ZIP_DEFLATED) as _zout:
+            for _info in _zin.infolist():
+                _data = _zin.read(_info.filename)
+                if re.match(r"^Payload/[^/]+\.app/Info\.plist$", _info.filename):
+                    try:
+                        _p = _pl.loads(_data)
+                        _p["CFBundleIdentifier"] = str(new_bundle_id).strip()
+                        _data = _pl.dumps(_p, fmt=_pl.FMT_XML)
+                        _patched = True
+                    except Exception:
+                        pass
+                _zout.writestr(_info, _data)
+        if _patched:
+            os.replace(_tmp_ipa, ipa_path)
+            return True
+    except Exception:
+        pass
+    try:
+        if os.path.exists(_tmp_ipa):
+            os.remove(_tmp_ipa)
+    except Exception:
+        pass
+    return False
+
+
+def _maybe_prompt_appid_limit(jid, target_bundle):
+    """If >=10 App IDs are used and target_bundle is new, prompt user to pick an existing Bundle ID."""
+    try:
+        _so = job.get("sign_opts") or {}
+        if (_so.get("custom_bundle_id") or "").strip():
+            return ""
+        _used, _left, _items, _lines = _miniapp_appids_info()
+        if not _items or (_used < MINIAPP_APP_ID_LIMIT and _left > 0):
+            return ""
+        _base_target = re.sub(r"(?:\.[A-Z0-9]{10})+$", "", str(target_bundle or "").strip()).lower()
+        _opts = []
+        _seen = set()
+        for _it in _items:
+            _raw_b = str(_it.get("bundle_id") or _it.get("meta") or "").strip()
+            _cb = re.sub(r"(?:\.[A-Z0-9]{10})+$", "", _raw_b)
+            if not _cb:
+                continue
+            if _cb.lower() == _base_target:
+                return ""
+            if _cb.lower() in _seen:
+                continue
+            _seen.add(_cb.lower())
+            _nm = str(_it.get("name") or _cb).strip()
+            _lbl = ("%s (%s)" % (_nm, _cb)) if _nm.lower() != _cb.lower() else _cb
+            _opts.append({"label": _lbl, "value": "BUNDLE:%s" % _cb})
+        if not _opts:
+            return ""
+        _opts.append({"label": tr("appid_limit_keep_orig"), "value": "BUNDLE:ORIGINAL"})
+        _ev = threading.Event()
+        job["step"] = "appid_limit_choice"
+        job["api_jid"] = jid
+        job["choice"] = None
+        job["choice_event"] = _ev
+        _miniapp_job_set(jid, "need_choice", tr("appid_limit_prompt"), options=_opts)
+        _ev.wait(timeout=300)
+        _ch = str(job.get("choice") or "")
+        job["step"] = "prov_running"
+        if _ch.startswith("BUNDLE:") and _ch != "BUNDLE:ORIGINAL":
+            return _ch[7:].strip()
+    except Exception as _ae:
+        _install_log_line("[APPID_LIMIT] err=%s" % _ae)
+    return ""
+
+
 def _miniapp_install_program_worker(jid, chat_id, bundle, ota=False):
     """Install one Browse app in-app: resolve the app server-side
     (the page never supplies a download URL), prime the job with
@@ -10867,6 +10954,15 @@ def _miniapp_install_program_worker(jid, chat_id, bundle, ota=False):
     job["udid"] = _prof.get("udid", "")
     job["apple_password"] = _pw
     job["profile_id"] = _prof.get("id")
+    _picked_bid = _maybe_prompt_appid_limit(jid, bundle)
+    if _picked_bid:
+        _so_cur = dict(job.get("sign_opts") or {})
+        _so_cur["custom_bundle_id"] = _picked_bid
+        job["sign_opts"] = _so_cur
+        _so_m = dict(job.get("sign_opts_mini") or {})
+        _so_m["custom_bundle_id"] = _picked_bid
+        job["sign_opts_mini"] = _so_m
+        _install_log_line("[APPID_LIMIT] using custom_bundle_id=%s" % _picked_bid)
     if LOCAL_ONLY:
         job["api_jid"] = jid
         job["auto_install"] = (not ota)
@@ -10934,6 +11030,7 @@ def _miniapp_siboot_program_worker(jid, chat_id, bundle):
     if _prof is None:
         _miniapp_job_set(jid, "failed", tr("choose_profile_first"))
         return
+    _picked_bid = _maybe_prompt_appid_limit(jid, bundle)
     _miniapp_job_set(jid, "running", "🚀 Завантажую IPA для SideBot (sideloader)...")
     _tmp = tempfile.mkdtemp(prefix="tiloader-sb-")
     _ipa = os.path.join(_tmp, "app.ipa")
@@ -10945,6 +11042,9 @@ def _miniapp_siboot_program_worker(jid, chat_id, bundle):
         shutil.rmtree(_tmp, ignore_errors=True)
         _miniapp_job_set(jid, "failed", "❌ Помилка завантаження IPA: %s" % str(_e)[:180])
         return
+    if _picked_bid:
+        if _patch_ipa_bundle_id(_ipa, _picked_bid):
+            _install_log_line("[APPID_LIMIT] patched ipa CFBundleIdentifier=%s" % _picked_bid)
     job["tmpdir"] = _tmp
     job["ipa_name"] = os.path.basename(_url.split("?")[0]) or "app.ipa"
     job["siboot_ipa_path"] = _ipa
@@ -11245,7 +11345,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.115"
+SIDEBOT_VERSION = "2026.11.25.116"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -13326,6 +13426,16 @@ def _miniapp_api_feed_choice(jid, choice, code=""):
     _job = _miniapp_job_get(jid)
     if _job is None:
         return False, "unknown job"
+    if job.get("step") == "appid_limit_choice" and job.get("api_jid") == jid:
+        if isinstance(choice, str) and choice.startswith("BUNDLE:"):
+            job["choice"] = choice
+            _ev = job.get("choice_event")
+            if _ev is not None:
+                _ev.set()
+            job["step"] = "prov_running"
+            _miniapp_job_set(jid, "running", "")
+            return True, tr("choice_received")
+        return False, "bad choice"
     if job.get("step") != "prov_2fa_choice" or job.get("api_jid") != jid:
         return False, tr("miniapp_api_not_waiting")
     _nums = job.get("choice_numbers") or []
