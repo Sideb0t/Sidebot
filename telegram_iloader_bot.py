@@ -11436,7 +11436,7 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
-SIDEBOT_VERSION = "2026.11.25.132"
+SIDEBOT_VERSION = "2026.11.25.133"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -36653,14 +36653,14 @@ def main():
                             _MINIS_AUDIO["session_id"] = _m.group(1)
                         _ticks = 0
                         while not _MINIS_AUDIO["stop"]:
-                            for _ in range(20):
+                            for _ in range(5):
                                 if _MINIS_AUDIO["stop"]:
                                     break
                                 time.sleep(1)
                             if _MINIS_AUDIO["stop"]:
                                 break
                             _ticks += 1
-                            if _ticks % 2 == 1 and shutil.which("apple-location"):
+                            if _ticks % 8 == 1 and shutil.which("apple-location"):
                                 try:
                                     subprocess.run(
                                         ["apple-location", "current", "--accuracy", "km", "--compact", "-q"],
@@ -36672,7 +36672,7 @@ def main():
                                     pass
                             _sid = _MINIS_AUDIO.get("session_id")
                             try:
-                                if _sid and _ticks < 12:
+                                if _sid and _ticks < 45:
                                     _rr = subprocess.run(
                                         ["apple-player", "resume", _sid],
                                         capture_output=True,
@@ -36681,7 +36681,7 @@ def main():
                                     )
                                     if _rr.returncode == 0:
                                         continue
-                                if _sid and _ticks >= 12:
+                                if _sid and _ticks >= 45:
                                     _ticks = 0
                                     _sr = subprocess.run(
                                         ["apple-player", "seek", _sid, "0"],
