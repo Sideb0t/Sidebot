@@ -10355,11 +10355,13 @@ def _save_appids_cache(apple_id, appids_lines, full_output=""):
                     _fs = _prev_seen.get(_b) or _prev_seen.get(_cb)
                     if _fs:
                         _dleft = max(0, 7 - int(max(0, _now - int(_fs)) // 86400))
-                        _exp = _raw_exp if _raw_exp else ("%d DAYS" % _dleft)
+                        _dlbl = {"uk": "дн", "ru": "дн", "de": "Tage"}.get((_ms_get("language") or CUR_LANG or "uk"), "DAYS")
+                        _exp = _raw_exp if _raw_exp else ("%d %s" % (_dleft, _dlbl))
                     else:
                         _prev_seen[_b] = _now
                         _dleft = 7
-                        _exp = _raw_exp if _raw_exp else "≤7 DAYS"
+                        _dlbl = {"uk": "дн", "ru": "дн", "de": "Tage"}.get((_ms_get("language") or CUR_LANG or "uk"), "DAYS")
+                        _exp = _raw_exp if _raw_exp else ("≤7 %s" % _dlbl)
                     _items.append({"name": _clean_appid_name(_b, _titles), "meta": _b, "bundle_id": _b, "exp": _exp, "days_left": _dleft, "has_date": bool(_fs)})
     if _used is None:
         _used = len(_items)
@@ -10413,9 +10415,11 @@ def _miniapp_appids_info():
             _fs = _signed_map.get(_cb) or (_fseen.get(_b) if _it.get("has_date") else None)
             if _fs:
                 _dleft = max(0, 7 - int(max(0, _now - int(_fs)) // 86400))
-                _exp = "%d DAYS" % _dleft
+                _dlbl = {"uk": "дн", "ru": "дн", "de": "Tage"}.get((_ms_get("language") or CUR_LANG or "uk"), "DAYS")
+                _exp = "%d %s" % (_dleft, _dlbl)
             else:
-                _exp = _it.get("exp") if (_it.get("exp") and "DAY" not in str(_it.get("exp"))) else "≤7 DAYS"
+                _dlbl = {"uk": "дн", "ru": "дн", "de": "Tage"}.get((_ms_get("language") or CUR_LANG or "uk"), "DAYS")
+                _exp = _it.get("exp") if (_it.get("exp") and "DAY" not in str(_it.get("exp"))) else ("≤7 %s" % _dlbl)
             _items.append({"name": _clean_appid_name(_b, _titles), "meta": _b, "bundle_id": _b, "exp": _exp})
         _lines = ["• %s — %s (%s)" % (it.get("name", "?"), it.get("meta", ""), it.get("exp", "")) for it in _items]
         return _u, _l, _items, _lines
@@ -10727,15 +10731,38 @@ def _miniapp_api_show_text(screen):
         return True, "\n".join(_lines), _items
     if screen == "appids":
         _used, _left, _items, _lines = _miniapp_appids_info()
-        _text = (
-            "Each app and app extension installed with SideBot must register an App ID with Apple. "
-            "Apple limits non-developer Apple IDs to 10 App IDs at a time.\n"
-            "App IDs can't be deleted, but they do expire after one week. "
-            "SideBot will automatically renew App IDs for all active apps once they've expired.\n\n"
-            "⚠️ Ви можете змінити Bundle ID додатка на один із цих IDs (увага: це може викликати збій додатків).\n\n"
-            + ("%d App IDs використано · %d залишилось" % (_used, _left))
-        )
-        return True, _text, _items
+        _lg = (_ms_get("language") or CUR_LANG or "uk")
+        _appids_hdr = {
+            "uk": (
+                "Кожен додаток і його розширення, встановлені через SideBot, реєструють власний App ID в Apple. "
+                "Для безкоштовного Apple ID діє ліміт — до 10 активних App IDs одночасно.\n"
+                "Видалити App ID вручну не можна, вони автоматично згорають через 7 днів (дані з останньої синхронізації з Apple).\n\n"
+                "⚠️ Ви можете підставити один із цих Bundle ID при підписі іншого додатка (увага: це може викликати збій).\n\n"
+                f"{_used} App IDs використано · {_left} залишилось"
+            ),
+            "ru": (
+                "Каждое приложение и его расширение, установленные через SideBot, регистрируют свой App ID в Apple. "
+                "Для бесплатного Apple ID действует лимит — до 10 активных App IDs одновременно.\n"
+                "Удалить App ID вручную нельзя, они автоматически сгорают через 7 дней (данные последней синхронизации с Apple).\n\n"
+                "⚠️ Вы можете подставить один из этих Bundle ID при подписи другого приложения (внимание: это может вызвать сбой).\n\n"
+                f"{_used} App IDs использовано · {_left} осталось"
+            ),
+            "de": (
+                "Jede über SideBot installierte App und App-Erweiterung registriert eine eigene App ID bei Apple. "
+                "Kostenlose Apple-IDs sind auf maximal 10 App IDs gleichzeitig begrenzt.\n"
+                "App IDs können nicht gelöscht werden, laufen aber nach 7 Tagen ab (Stand der letzten Apple-Synchronisierung).\n\n"
+                "⚠️ Du kannst eine dieser Bundle IDs beim Signieren wiederverwenden (Hinweis: kann zu Abstürzen führen).\n\n"
+                f"{_used} App IDs genutzt · {_left} übrig"
+            ),
+            "en": (
+                "Each app and app extension installed with SideBot registers an App ID with Apple. "
+                "Apple limits free Apple IDs to 10 active App IDs at a time.\n"
+                "App IDs can't be deleted, but they expire after 7 days (from last Apple sync).\n\n"
+                "⚠️ You can reuse one of these Bundle IDs when signing another app (may cause crashes).\n\n"
+                f"{_used} App IDs used · {_left} left"
+            ),
+        }
+        return True, _appids_hdr.get(_lg, _appids_hdr["uk"]), _items
     if screen == "appdata":
         _recs = load_installed()
         if not _recs:
@@ -11547,7 +11574,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.164"
+SIDEBOT_VERSION = "2026.11.25.165"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12209,15 +12236,38 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     "state": _miniapp_state()}
         if _action == "app_ids":
             _used, _left, _items, _lines = _miniapp_appids_info()
-            _text = (
-                "Each app and app extension installed with SideBot must register an App ID with Apple. "
-                "Apple limits non-developer Apple IDs to 10 App IDs at a time.\n"
-                "App IDs can't be deleted, but they do expire after one week. "
-                "SideBot will automatically renew App IDs for all active apps once they've expired.\n\n"
-                "⚠️ Ви можете змінити Bundle ID додатка на один із цих IDs (увага: це може викликати збій додатків).\n\n"
-                + ("%d App IDs використано · %d залишилось" % (_used, _left))
-            )
-            return {"ok": True, "text": _text, "items": _items}
+            _lg = (_ms_get("language") or CUR_LANG or "uk")
+            _appids_hdr = {
+                "uk": (
+                    "Кожен додаток і його розширення, встановлені через SideBot, реєструють власний App ID в Apple. "
+                    "Для безкоштовного Apple ID діє ліміт — до 10 активних App IDs одночасно.\n"
+                    "Видалити App ID вручну не можна, вони автоматично згорають через 7 днів (дані з останньої синхронізації з Apple).\n\n"
+                    "⚠️ Ви можете підставити один із цих Bundle ID при підписі іншого додатка (увага: це може викликати збій).\n\n"
+                    f"{_used} App IDs використано · {_left} залишилось"
+                ),
+                "ru": (
+                    "Каждое приложение и его расширение, установленные через SideBot, регистрируют свой App ID в Apple. "
+                    "Для бесплатного Apple ID действует лимит — до 10 активных App IDs одновременно.\n"
+                    "Удалить App ID вручную нельзя, они автоматически сгорают через 7 дней (данные последней синхронизации с Apple).\n\n"
+                    "⚠️ Вы можете подставить один из этих Bundle ID при подписи другого приложения (внимание: это может вызвать сбой).\n\n"
+                    f"{_used} App IDs использовано · {_left} осталось"
+                ),
+                "de": (
+                    "Jede über SideBot installierte App und App-Erweiterung registriert eine eigene App ID bei Apple. "
+                    "Kostenlose Apple-IDs sind auf maximal 10 App IDs gleichzeitig begrenzt.\n"
+                    "App IDs können nicht gelöscht werden, laufen aber nach 7 Tagen ab (Stand der letzten Apple-Synchronisierung).\n\n"
+                    "⚠️ Du kannst eine dieser Bundle IDs beim Signieren wiederverwenden (Hinweis: kann zu Abstürzen führen).\n\n"
+                    f"{_used} App IDs genutzt · {_left} übrig"
+                ),
+                "en": (
+                    "Each app and app extension installed with SideBot registers an App ID with Apple. "
+                    "Apple limits free Apple IDs to 10 active App IDs at a time.\n"
+                    "App IDs can't be deleted, but they expire after 7 days (from last Apple sync).\n\n"
+                    "⚠️ You can reuse one of these Bundle IDs when signing another app (may cause crashes).\n\n"
+                    f"{_used} App IDs used · {_left} left"
+                ),
+            }
+            return {"ok": True, "text": _appids_hdr.get(_lg, _appids_hdr["uk"]), "items": _items}
         # --- fast: signing certificates --------------------------------------
         if _action in ("certs", "cert_use", "cert_remove"):
             _data = _feather_certs_load()
