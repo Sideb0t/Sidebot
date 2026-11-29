@@ -11549,7 +11549,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.160"
+SIDEBOT_VERSION = "2026.11.25.161"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11871,9 +11871,48 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     if _rec.get("bundle") == _bnd and _rec.get("signed_bundle"):
                         _bnd = str(_rec.get("signed_bundle")).strip()
                         break
-                _ok, _out = _run_sl_tool(["jit", "--ipa", _bnd], _to=30)
-                _jit_line = next((ln for ln in _out.splitlines() if ln.startswith("JIT_OK ")), "")
-                return {"ok": _ok, "text": (f"⚡ JIT: {_bnd}\n{_jit_line}" if _jit_line else f"⚡ JIT активовано для {_bnd}") if _ok else (_out[-500:] or "jit failed"), "raw": _out}
+                _old_jp = globals().get("_SIDEBOT_JIT_PROC")
+                if _old_jp is not None:
+                    try:
+                        _old_jp.terminate()
+                        _old_jp.wait(timeout=2)
+                    except Exception:
+                        try:
+                            _old_jp.kill()
+                        except Exception:
+                            pass
+                    globals()["_SIDEBOT_JIT_PROC"] = None
+                _exe = resolve_sideloader()
+                if not _exe:
+                    return {"ok": False, "text": "sideloader not found"}
+                _ensure_tunnel_ready()
+                _pf, _ = find_pairing_file()
+                if not _pf:
+                    return {"ok": False, "text": "rp_pairing_file.plist not found"}
+                _cmd = [_exe, "jit", "--ipa", _bnd,
+                        "--plain", "--home", SIBOOT_HOME, "--pairing-file", _pf,
+                        "--device-ip", MINIS_PHONE_HOST, "--port", "49152"]
+                _jp = subprocess.Popen(_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                globals()["_SIDEBOT_JIT_PROC"] = _jp
+                _deadline = time.time() + 18.0
+                _got = []
+                while time.time() < _deadline:
+                    if _jp.poll() is not None:
+                        _rest = _jp.stdout.read() if _jp.stdout else ""
+                        globals()["_SIDEBOT_JIT_PROC"] = None
+                        _full = ("\n".join(_got) + "\n" + _rest).strip()
+                        return {"ok": False, "text": _full[-500:] if _full else "jit exited", "raw": _full}
+                    try:
+                        import select as _sel
+                        if _jp.stdout and _sel.select([_jp.stdout], [], [], 0.3)[0]:
+                            _ln = _jp.stdout.readline()
+                            if _ln:
+                                _got.append(_ln.strip())
+                                if "JIT_ACTIVE" in _ln:
+                                    return {"ok": True, "text": f"⚡ JIT активний для {_bnd} ({_ln.strip()})", "raw": "\n".join(_got)}
+                    except Exception:
+                        time.sleep(0.3)
+                return {"ok": True, "text": f"⚡ JIT запущено для {_bnd}", "raw": "\n".join(_got)}
 
             if _action == "installed_apps":
                 _ok, _out = _run_sl_tool(["apps"], _to=25)
