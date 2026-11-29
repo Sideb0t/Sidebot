@@ -3526,12 +3526,31 @@ function renderSettings(){
   var _hasOpt = _intOpts.some(function(o){ return o[0] === Number(_curMins); });
   if(!_hasOpt) _intOpts.unshift([Number(_curMins)||60, (Number(_curMins)||60)+_minUnit]);
   el('autoCard').innerHTML =
-    '<button class="row" id="autoRow"><span style="display:inline-flex;align-items:center;gap:10px"><svg class="sb-svg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/><polyline points="12 7 12 12 15 14"/></svg><span>'+esc(String(T('autoRow')||'').replace(/^[^\wА-Яа-яІіЇїЄєҐґ]+/u,''))+'<br><span class="meta">'+esc(T('autoRowMeta'))+'</span></span></span><span class="pill '+(S.auto.on?'on':'')+'">'+(S.auto.on?'ON':'OFF')+'</span></button>'
+    '<button class="row" id="autoRow"><span style="display:inline-flex;align-items:center;gap:10px"><svg class="sb-svg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/><polyline points="12 7 12 12 15 14"/></svg><span>'+esc(String(T('autoRow')||'').replace(/^[^\wА-Яа-яІіЇїЄєҐґ]+/u,''))+'<br><span class="meta" id="autoCountdown">—</span></span></span><span class="pill '+(S.auto.on?'on':'')+'">'+(S.auto.on?'ON':'OFF')+'</span></button>'
     + '<div class="row" style="cursor:default"><span>'+esc(_intLbl)+'</span><select id="autoMinsSel" style="background:var(--bg2);color:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px">'
     + _intOpts.map(function(o){ return '<option value="'+o[0]+'"'+(Number(_curMins)===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')
     + '</select></div>';
+  function _updAutoCd(){
+    var c = el('autoCountdown');
+    if(!c) return;
+    if(!S.auto.on){ c.textContent = {uk:'Вимкнено', ru:'Выключено', de:'Aus', en:'Off'}[LANG] || 'Off'; return; }
+    var m = Number((S.auto && S.auto.mins) || 60);
+    var baseMs = S.auto && S.auto.last ? Date.parse(S.auto.last) : NaN;
+    if(!isFinite(baseMs)) baseMs = Date.now();
+    var rem = Math.max(0, Math.floor((baseMs + m * 60000 - Date.now()) / 1000));
+    var lbl = {uk:'До оновлення: ', ru:'До обновления: ', de:'Nächstes Update in ', en:'Next update in '}[LANG] || 'Next: ';
+    if(rem <= 0){ c.textContent = lbl + ({uk:'зараз…', ru:'сейчас…', de:'jetzt…', en:'now…'}[LANG] || 'now…'); return; }
+    var dd = Math.floor(rem / 86400), hh = Math.floor((rem % 86400) / 3600), mm = Math.floor((rem % 3600) / 60), ss = rem % 60;
+    var p = function(n){ return (n<10?'0':'')+n; };
+    var tStr = dd > 0 ? (dd+_dayUnit+' '+p(hh)+':'+p(mm)+':'+p(ss)) : (hh > 0 ? (p(hh)+':'+p(mm)+':'+p(ss)) : (p(mm)+':'+p(ss)));
+    c.textContent = '⏱ ' + lbl + tStr;
+  }
+  _updAutoCd();
+  if(window._autoCdTimer) clearInterval(window._autoCdTimer);
+  window._autoCdTimer = setInterval(_updAutoCd, 1000);
   el('autoRow').addEventListener('click', function(){
     S.auto.on = !S.auto.on;
+    if(S.auto.on) S.auto.last = new Date().toISOString();
     renderSettings();
     send({action:'toggle_autorefresh'});
   });
@@ -3542,6 +3561,8 @@ function renderSettings(){
       S.auto.mins = m;
       S.auto.hours = Math.max(1, Math.floor(m / 60));
       S.auto.days = Math.max(1, Math.min(7, Math.round(m / 1440) || 1));
+      S.auto.last = new Date().toISOString();
+      _updAutoCd();
       send({action:'set_auto', mins: m, days: S.auto.days});
     });
   }
