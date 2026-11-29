@@ -2623,7 +2623,7 @@ function showDetail(cmd, text, items){
       var bexp = document.createElement('a');
       bexp.className = 'btn ghost rowbtn';
       bexp.textContent = T('exportBtn');
-      bexp.href = '/miniapp-pairing-export?name=' + encodeURIComponent(it.export_pairing);
+      bexp.href = '/miniapp-pairing-export?name=' + encodeURIComponent(it.export_pairing) + '&t=' + encodeURIComponent(apiToken());
       bexp.setAttribute('download', it.export_pairing);
       bexp.setAttribute('target', '_top');
       bexp.style.textDecoration = 'none';
@@ -4078,8 +4078,18 @@ if(!S.loaded){ refreshState(); }
     });
   };
   window.exportPairingFile = function(){
-    var url = '/miniapp-pairing-export?t=' + encodeURIComponent(typeof LAUNCH_TOKEN !== 'undefined' ? LAUNCH_TOKEN : '');
-    window.sbDownloadFile(url, 'rp_pairing_file.plist');
+    var url = '/miniapp-pairing-export?t=' + encodeURIComponent(typeof LAUNCH_TOKEN !== 'undefined' ? LAUNCH_TOKEN : (typeof apiToken === 'function' ? apiToken() : ''));
+    try{
+      var a = document.createElement('a');
+      a.href = url;
+      a.setAttribute('download', 'rp_pairing_file.plist');
+      a.setAttribute('target', '_top');
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ try{ a.remove(); }catch(e){} }, 1000);
+    }catch(e){
+      if(typeof window.sbDownloadFile === 'function') window.sbDownloadFile(url, 'rp_pairing_file.plist');
+    }
   };
   window.autoCopyErrorLog = function(errText, logsArr){
     var parts = [];

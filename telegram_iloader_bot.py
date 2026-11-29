@@ -8144,8 +8144,11 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             _fn = os.path.basename((_qs.get("name") or [""])[0].strip())
             if not _fn or _fn in (".", ".."):
-                self.send_error(400, "bad name")
-                return
+                _ps = _list_pairings()
+                if not _ps:
+                    self.send_error(404, "No pairing file")
+                    return
+                _fn = _ps[0]["name"]
             _pf_path = os.path.join(_pairing_dir(), _fn)
             if not os.path.isfile(_pf_path):
                 self.send_error(404, "pairing not found")
@@ -11605,7 +11608,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.179"
+SIDEBOT_VERSION = "2026.11.25.180"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
