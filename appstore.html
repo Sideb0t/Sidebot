@@ -1732,22 +1732,29 @@ function shareIpa(file){
 }
 function askInstall(file){
   var dlUrl = ipaDownloadUrl(file);
-  var _svgPhone = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:7px"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>';
+  var _svgOta = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:7px"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   var _svgShare = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:7px"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
   openSheet('<h3>' + T('installQ') + '</h3>'
-    + '<button class="btn" id="instDirect" style="background:linear-gradient(135deg,var(--acc,#00e5ff),var(--acc2,#3b82f6));color:#04101a;font-weight:700">' + _svgPhone + T('install') + '</button>'
+    + '<button class="btn" id="instOta" style="background:linear-gradient(135deg,var(--acc,#00e5ff),var(--acc2,#3b82f6));color:#04101a;font-weight:700">' + _svgOta + T('install') + ' (OTA)</button>'
     + '<a class="btn dim" id="instShare" href="' + esc(dlUrl) + '" download="' + esc(file) + '" target="_top" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid var(--glass-border,rgba(56,189,248,.22))">' + _svgShare + 'Поділитися / Зберегти .ipa</a>'
     + '<button class="btn dim" id="instNo">' + T('cancel') + '</button>');
   el('instNo').addEventListener('click', closeSheet);
-  el('instDirect').addEventListener('click', function(){
-    el('instDirect').disabled = true;
-    el('instDirect').textContent = '⏳ ...';
-    api('install', {file: file, method: ''}, 120000).then(function(r){
-      el('instDirect').disabled = false;
-      if(!r || !r.ok){ toast((r && r.text) || T('failed'), true); return; }
-      closeSheet();
-      toast(r.text || T('install'));
-    }).catch(function(e){ el('instDirect').disabled = false; toast(T('noConnection') + (e && e.message ? ' (' + e.message + ')' : ''), true); });
+  el('instOta').addEventListener('click', function(){
+    el('instOta').disabled = true;
+    api('install', {file: file, method: 'ota'}, 60000).then(function(r){
+      if(!r || !r.ok){ el('instOta').disabled = false; toast((r && r.text) || T('failed'), true); return; }
+      if(r.itms_url){
+        openSheet('<h3>' + _svgOta + 'OTA встановлення</h3>'
+          + '<p class="sub">Натисни кнопку нижче, щоб iOS почав встановлення (у PWA-режимі потрібен прямий дотик).</p>'
+          + '<a class="btn" id="instGo" href="' + esc(r.itms_url) + '" target="_top" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:linear-gradient(135deg,var(--acc,#00e5ff),var(--acc2,#3b82f6));color:#04101a;font-weight:700">' + _svgOta + 'Підтвердити встановлення</a>'
+          + '<button class="btn dim" id="instClose">' + T('cancel') + '</button>');
+        el('instClose').addEventListener('click', closeSheet);
+        try{ (window.top || window).location.href = r.itms_url; }catch(e){ try{ location.href = r.itms_url; }catch(e2){} }
+      } else {
+        closeSheet();
+        toast(r.text || T('install'));
+      }
+    }).catch(function(e){ el('instOta').disabled = false; toast(T('noConnection') + (e && e.message ? ' (' + e.message + ')' : ''), true); });
   });
 }
 function openVersions(app){
