@@ -3546,7 +3546,13 @@ function renderSettings(){
     var rem = Math.max(0, Math.floor((baseMs + m * 60000 - Date.now()) / 1000));
     var lbl = {uk:'До оновлення: ', ru:'До обновления: ', de:'Nächstes Update in ', en:'Next update in '}[LANG] || 'Next: ';
     var txt;
-    if(rem <= 0){ txt = lbl + ({uk:'зараз…', ru:'сейчас…', de:'jetzt…', en:'now…'}[LANG] || 'now…'); }
+    if(rem <= 0){
+      txt = lbl + ({uk:'зараз…', ru:'сейчас…', de:'jetzt…', en:'now…'}[LANG] || 'now…');
+      if(!window._autoDuePing || (Date.now() - window._autoDuePing) > 8000){
+        window._autoDuePing = Date.now();
+        if(typeof refreshState === 'function') setTimeout(refreshState, 600);
+      }
+    }
     else {
       var dd = Math.floor(rem / 86400), hh = Math.floor((rem % 86400) / 3600), mm = Math.floor((rem % 3600) / 60), ss = rem % 60;
       var p = function(n){ return (n<10?'0':'')+n; };

@@ -11608,7 +11608,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.186"
+SIDEBOT_VERSION = "2026.11.25.187"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -20826,8 +20826,13 @@ def _auto_refresh_once(force=False):
         if not force and _last_check is not None and (_now - _last_check) < timedelta(minutes=_mins):
             return "Ще не настав час оновлення"
         _ms["last_check"] = _now.isoformat()
-        if job.get("step") in _MINIAPP_BUSY_STEPS or job.get("dl_active") \
-                or job.get("api_jid"):
+        _aj = job.get("api_jid")
+        if _aj:
+            _aj_obj = _miniapp_job_get(_aj)
+            if not _aj_obj or _aj_obj.get("status") != "running":
+                job["api_jid"] = None
+                _aj = None
+        if job.get("step") in _MINIAPP_BUSY_STEPS or job.get("dl_active") or _aj:
             print("[AUTO_REFRESH] skip busy step=%s dl=%s jid=%s" % (job.get("step"), job.get("dl_active"), job.get("api_jid")), flush=True)
             _auto_log_add(_ms, "Пропущено: зараз іде інше завдання")
             _ms_save(_ms)
@@ -20889,7 +20894,7 @@ def _auto_refresh_loop():
             _m = int(_ms_load().get("auto_check_mins") or 60)
         except Exception:
             _m = 60
-        time.sleep(15 if _m <= 5 else (30 if _m <= 15 else (60 if _m <= 60 else 300)))
+        time.sleep(5 if _m <= 5 else (20 if _m <= 15 else (60 if _m <= 60 else 300)))
 
 
 def _finish_add_profile(chat_id, udid):
