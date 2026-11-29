@@ -9930,7 +9930,7 @@ MINIAPP_SETTINGS_FILE = os.path.join(BASE_DIR, "miniapp_settings.json")
 MINIAPP_APP_ID_LIMIT = 10          # free-account App IDs per 7 days
 MINIAPP_APP_ID_WINDOW_DAYS = 7
 MINIAPP_APP_INSTALL_LIMIT = 3      # free-account apps at once
-MINIAPP_AUTO_DAYS_MAX = 6          # a 7-day profile must be renewed before it dies
+MINIAPP_AUTO_DAYS_MAX = 7          # 1..7 days interval option
 MINIAPP_SIGNOPT_TEXT_KEYS = ("display_name", "custom_bundle_id", "version",
                              "min_ios")
 MINIAPP_SIGNOPT_BOOL_KEYS = ("rm_extensions", "enable_files", "rm_watch",
@@ -11605,7 +11605,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.169"
+SIDEBOT_VERSION = "2026.11.25.170"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
