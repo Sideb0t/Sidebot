@@ -2729,8 +2729,16 @@ document.querySelectorAll('.tabbar button').forEach(function(b){
 /* ---------- News ---------- */
 function renderNews(){
   var box = el('newsList');
+  var _tgTitle = {uk:'Спільнота та оновлення SideBot', ru:'Сообщество и обновления SideBot', de:'SideBot-Community & Updates', en:'SideBot Community & Updates'}[LANG] || 'SideBot Community & Updates';
+  var _tgDesc = {uk:'Слідкуй за новими релізами, фіксами та спілкуйся з іншими користувачами в Telegram.', ru:'Следи за новыми релизами, фиксами и общайся с другими пользователями в Telegram.', de:'Folge neuen Releases, Fixes und tausche dich in Telegram mit anderen aus.', en:'Follow new releases, fixes, and chat with other users on Telegram.'}[LANG] || '';
+  var _tgBtn = {uk:'Приєднатися в Telegram', ru:'Присоединиться в Telegram', de:'Telegram beitreten', en:'Join Telegram'}[LANG] || 'Join Telegram';
+  var _tgCard = '<div class="newscard" style="border:1px solid rgba(56,189,248,.28);background:linear-gradient(135deg,rgba(14,165,233,.14),rgba(59,130,246,.08))">'
+    + '<h3 style="display:flex;align-items:center;gap:8px"><svg class="sb-svg" viewBox="0 0 24 24" style="color:#38bdf8"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>'+esc(_tgTitle)+'</h3>'
+    + '<p>'+esc(_tgDesc)+'</p>'
+    + '<a class="btn" href="https://t.me/+JZvM5URw3rw2N2Yy" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-top:8px;padding:10px 14px;font-size:14px">'+esc(_tgBtn)+'</a>'
+    + '</div>';
   if(S.news.length){
-    box.innerHTML = S.news.map(function(n){
+    box.innerHTML = _tgCard + S.news.map(function(n){
       return '<div class="newscard"><h3>'+esc(n.t||'')+'</h3>'
         + (n.c ? '<p>'+esc(n.c)+'</p>' : '')
         + (n.d ? '<div class="d">'+esc(n.d)+'</div>' : '') + '</div>';
@@ -2738,7 +2746,7 @@ function renderNews(){
     return;
   }
   var st = S.status || {};
-  box.innerHTML = '<div class="newscard"><h3>SideBot</h3>'
+  box.innerHTML = _tgCard + '<div class="newscard"><h3>SideBot</h3>'
     + '<p>'+esc(T('newsStatus', st.build||'?', st.apps||0, st.srcs||0, S.backend))+'</p>'
     + '<div class="d">'+esc(T('newsNone'))+'</div></div>';
 }
@@ -3567,9 +3575,12 @@ function renderSettings(){
     ['advPairings','pairings']
   ];
   var ab = el('advList');
+  var _tgSetLbl = {uk:'Про нас · Telegram-спільнота', ru:'О нас · Telegram-сообщество', de:'Über uns · Telegram-Community', en:'About us · Telegram Community'}[LANG] || 'About us · Telegram Community';
+  var _tgSetSub = {uk:'Слідкуй за оновленнями та новинами SideBot', ru:'Следи за обновлениями и новостями SideBot', de:'Updates & Neuigkeiten zu SideBot', en:'Follow SideBot updates & news'}[LANG] || 'Follow SideBot updates & news';
   ab.innerHTML = ADV.map(function(a){
     return '<button class="row" data-s="'+a[1]+'"><span>'+esc(T(a[0]))+'</span><span>›</span></button>';
-  }).join('');
+  }).join('')
+  + '<a class="row" href="https://t.me/+JZvM5URw3rw2N2Yy" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>'+esc(_tgSetLbl)+'<br><span class="meta">'+esc(_tgSetSub)+'</span></span><span>↗</span></a>';
   ab.querySelectorAll('.row').forEach(function(r){
     r.addEventListener('click', function(){ send({action:'show', screen:r.dataset.s}); });
   });
