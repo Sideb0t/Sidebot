@@ -3041,7 +3041,10 @@ function renderApps(){
       var pillCls = 'exp-pill' + (isRef ? ' refreshing' : (daysLeft <= 1 ? ' crit' : (daysLeft <= 3 ? ' warn' : ''))) + (isFlash ? ' refreshed' : '');
       var pillTxt = isRef ? '<span class="spin" style="width:11px;height:11px;border-width:2px"></span>' : (a.disabled ? esc(T('disabledBadge')) : (daysLeft + ' ' + esc(T('daysShort'))));
       var expPillHtml = '<span class="exp-wrap"><span class="exp-lbl">' + esc(isRef ? T('lblUpdating') : (a.disabled ? '' : T('lblLeft'))) + '</span><span class="' + pillCls + '"'+(a.disabled?' style="opacity:.6"':'')+'>' + pillTxt + '</span></span>';
-      var onPhoneMark = (Array.isArray(window._phoneBundles)) ? (window._phoneBundles.indexOf(a.b) !== -1 ? ' <span class="badge" style="color:#30d158">📱✓</span>' : ' <span class="badge" style="opacity:.5">—</span>') : ' <span class="badge">✓</span>';
+      var _onPhone = Array.isArray(window._phoneBundles) && window._phoneBundles.some(function(pb){
+        return pb === a.b || pb.indexOf(a.b + '.') === 0;
+      });
+      var onPhoneMark = (Array.isArray(window._phoneBundles)) ? (_onPhone ? ' <span class="badge" style="color:#30d158">📱✓</span>' : ' <span class="badge" style="opacity:.5">—</span>') : ' <span class="badge">✓</span>';
       html += '<div class="appcard"'+(a.disabled?' style="opacity:.72"':'')+'><button class="apphead" data-i="'+i+'">'
         + '<img class="appicon" src="'+esc(icUrl)+'" data-alt="'+esc(a.i||'')+'" alt="" onerror="sidebotIconFail(this)">'
         + '<span class="appicon appicon-fallback" style="display:none">✦</span>'

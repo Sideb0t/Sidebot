@@ -11549,7 +11549,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.158"
+SIDEBOT_VERSION = "2026.11.25.159"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11867,8 +11867,24 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 _bnd = str(cmd.get("bundle") or "").strip()
                 if not _bnd:
                     return {"ok": False, "text": "Вкажи Bundle ID"}
+                for _rec in load_installed():
+                    if _rec.get("bundle") == _bnd and _rec.get("signed_bundle"):
+                        _bnd = str(_rec.get("signed_bundle")).strip()
+                        break
                 _ok, _out = _run_sl_tool(["jit", "--ipa", _bnd], _to=30)
                 return {"ok": _ok, "text": f"⚡ JIT активовано для {_bnd}" if _ok else (_out[-500:] or "jit failed"), "raw": _out}
+
+            if _action == "installed_apps":
+                _ok, _out = _run_sl_tool(["apps"], _to=25)
+                if not _ok:
+                    return {"ok": False, "text": _out[-400:] if _out else "apps check failed"}
+                _bundles = []
+                for _ln in _out.splitlines():
+                    if _ln.startswith("APP_BUNDLE "):
+                        _b = _ln[len("APP_BUNDLE "):].strip()
+                        if _b:
+                            _bundles.append(_b)
+                return {"ok": True, "bundles": _bundles}
 
             if _action == "tool_syslog":
                 _ok, _out = _run_sl_tool(["syslog", "--lines", "60"], _to=20)
