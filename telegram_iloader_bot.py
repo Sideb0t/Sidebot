@@ -11605,7 +11605,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.177"
+SIDEBOT_VERSION = "2026.11.25.178"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -23480,21 +23480,26 @@ def _botupdate_do_exec_restart():
             _lf.close()
     except Exception:
         pass
-    _bot = os.path.abspath(__file__)
-    _argv = [sys.executable, _bot] + (["--local"] if LOCAL_ONLY else [])
-    print("[RESTART] immediate os.execv -> %s" % " ".join(_argv), flush=True)
-    try:
-        os.execv(sys.executable, _argv)
-    except Exception as _re:
-        print("[RESTART] execv err=%s" % _re, flush=True)
-    try:
-        subprocess.Popen(["sh", "-c", "cd \"$1\"; exec \"$2\" \"$3\"" + (" --local" if LOCAL_ONLY else "") + " >> /tmp/bot.log 2>&1",
-                          "sh", BASE_DIR, sys.executable, _bot],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True,
-                         close_fds=True)
-    except Exception:
-        pass
+    _sh = os.path.join(BASE_DIR, "start.sh")
+    if os.path.isfile(_sh):
+        _sh_args = ["/bin/sh", _sh] + (["--local", "--bg"] if LOCAL_ONLY else ["--bg"])
+        print("[RESTART] spawning %s" % " ".join(_sh_args), flush=True)
+        try:
+            subprocess.Popen(_sh_args,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True,
+                             close_fds=True)
+            time.sleep(0.3)
+        except Exception as _re:
+            print("[RESTART] start.sh err=%s" % _re, flush=True)
+    else:
+        _bot = os.path.abspath(__file__)
+        _argv = [sys.executable, _bot] + (["--local"] if LOCAL_ONLY else [])
+        print("[RESTART] os.execv -> %s" % " ".join(_argv), flush=True)
+        try:
+            os.execv(sys.executable, _argv)
+        except Exception as _re:
+            print("[RESTART] execv err=%s" % _re, flush=True)
     os._exit(0)
 
 
