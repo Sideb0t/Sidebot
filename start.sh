@@ -3,6 +3,7 @@ set -e
 
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 cd "$DIR"
+rm -f "$DIR/miniapp.html"
 export GOMAXPROCS=1
 export GOGC=40
 ulimit -s 2048 2>/dev/null || true

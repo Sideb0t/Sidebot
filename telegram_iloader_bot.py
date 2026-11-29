@@ -9226,14 +9226,12 @@ fetch('/launch-api/'+encodeURIComponent(b)).then(function(r){return r.json();}).
             if body:
                 self.wfile.write(_png)
             return True
-        if _path not in ("/miniapp.html", "/sidebot.html", "/appstore.html"):
+        if _path not in ("/sidebot.html", "/appstore.html"):
             return False
         # appstore.html is the App Store UI of the same bot: served
         # from the bot folder, same token-in-URL launch, same
         # localhost-only server behind the tunnel.
-        _file = os.path.join(BASE_DIR, "sidebot.html" if _path == "/miniapp.html" else os.path.basename(_path))
-        if not os.path.exists(_file) and _path in ("/sidebot.html", "/miniapp.html"):
-            _file = os.path.join(BASE_DIR, "miniapp.html")
+        _file = os.path.join(BASE_DIR, os.path.basename(_path))
         try:
             with open(_file, "rb") as f:
                 _data = f.read()
@@ -11549,7 +11547,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.161"
+SIDEBOT_VERSION = "2026.11.25.162"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
