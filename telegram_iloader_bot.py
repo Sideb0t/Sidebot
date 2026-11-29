@@ -10723,11 +10723,12 @@ def _miniapp_api_show_text(screen):
         if not _items:
             return True, tr("pairings_empty"), []
         _lg = (_ms_get("language") or CUR_LANG or "uk")
+        _p_dir = _pairing_dir()
         _p_hdr = {
-            "uk": "📁 Збережені файли парування. Натисни «Експорт», щоб зберегти на iPhone. Не передавай ці файли стороннім.",
-            "ru": "📁 Сохранённые файлы спаривания. Нажми «Экспорт», чтобы сохранить на iPhone. Не передавай эти файлы посторонним.",
-            "de": "📁 Gespeicherte Pairing-Dateien. Tippe auf «Exportieren», um auf dem iPhone zu sichern. Gib sie nicht an Dritte weiter.",
-            "en": "📁 Saved pairing files. Tap «Export» to save to your iPhone. Never share these files with anyone.",
+            "uk": f"📁 Збережені файли парування.\n📂 Папка: {_p_dir}\nНатисни «Експорт», щоб зберегти на iPhone. Не передавай ці файли стороннім.",
+            "ru": f"📁 Сохранённые файлы спаривания.\n📂 Папка: {_p_dir}\nНажми «Экспорт», чтобы сохранить на iPhone. Не передавай эти файлы посторонним.",
+            "de": f"📁 Gespeicherte Pairing-Dateien.\n📂 Ordner: {_p_dir}\nTippe auf «Exportieren», um auf dem iPhone zu sichern. Gib sie nicht an Dritte weiter.",
+            "en": f"📁 Saved pairing files.\n📂 Folder: {_p_dir}\nTap «Export» to save to your iPhone. Never share these files with anyone.",
         }
         _lines = [_p_hdr.get(_lg, _p_hdr["uk"])]
         _out = []
@@ -11604,7 +11605,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.166"
+SIDEBOT_VERSION = "2026.11.25.167"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 

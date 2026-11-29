@@ -13,15 +13,20 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
-    --bg:#000000; --card:#1c1c1e; --card2:#2c2c2e; --card3:#3a3a3c;
-    --txt:#ffffff; --sub:#98989f; --sub2:#6b6b70; --green:#30d158; --red:#ff453a;
-    --blue:#0a84ff; --pill:rgba(28,28,30,0.82);
+    --bg:#050811; --card:rgba(17,22,36,0.82); --card2:rgba(28,36,56,0.86); --card3:rgba(42,54,82,0.9);
+    --txt:#f8fafc; --sub:#94a3b8; --sub2:#64748b; --green:#22d3ee; --red:#fb7185;
+    --blue:#38bdf8; --pill:rgba(15,23,42,0.82); --acc:#00e5ff; --acc2:#3b82f6;
+    --glass-border:rgba(56,189,248,0.22);
   }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{ position:fixed; inset:0; width:100%; height:100%; margin:0; padding:0; overflow:hidden; overscroll-behavior:none; touch-action:pan-y; -webkit-text-size-adjust:none; text-size-adjust:none; }
   body{
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    color:var(--txt); background:var(--bg);
+    color:var(--txt);
+    background:
+      radial-gradient(900px 480px at 15% -10%, rgba(0,229,255,0.13), transparent 60%),
+      radial-gradient(700px 440px at 90% 10%, rgba(59,130,246,0.14), transparent 60%),
+      var(--bg);
     -webkit-font-smoothing:antialiased;
   }
   .wrap{ max-width:560px; margin:0 auto; height:100dvh; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; padding:max(20px, calc(12px + env(safe-area-inset-top))) 16px calc(132px + env(safe-area-inset-bottom)); }
@@ -1727,29 +1732,22 @@ function shareIpa(file){
 }
 function askInstall(file){
   var dlUrl = ipaDownloadUrl(file);
-  var lcUrl = liveContainerUrl(file);
+  var _svgPhone = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:7px"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>';
+  var _svgShare = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:7px"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
   openSheet('<h3>' + T('installQ') + '</h3>'
-    + '<button class="btn" id="instOta">📲 ' + T('install') + ' (OTA)</button>'
-    + '<a class="btn" id="instLC" href="' + esc(lcUrl) + '" target="_top" style="display:block;text-align:center;text-decoration:none;background:#1a2b44;color:#8cc8ff;border:1px solid #35588a">📦 Відкрити в LiveContainer</a>'
-    + '<a class="btn dim" id="instShare" href="' + esc(dlUrl) + '" download="' + esc(file) + '" target="_top" style="display:block;text-align:center;text-decoration:none">📤 Поділитися / Зберегти .ipa</a>'
+    + '<button class="btn" id="instDirect" style="background:linear-gradient(135deg,var(--acc,#00e5ff),var(--acc2,#3b82f6));color:#04101a;font-weight:700">' + _svgPhone + T('install') + '</button>'
+    + '<a class="btn dim" id="instShare" href="' + esc(dlUrl) + '" download="' + esc(file) + '" target="_top" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid var(--glass-border,rgba(56,189,248,.22))">' + _svgShare + 'Поділитися / Зберегти .ipa</a>'
     + '<button class="btn dim" id="instNo">' + T('cancel') + '</button>');
   el('instNo').addEventListener('click', closeSheet);
-  el('instOta').addEventListener('click', function(){
-    el('instOta').disabled = true;
-    api('install', {file: file, method: 'ota'}, 60000).then(function(r){
-      if(!r.ok){ el('instOta').disabled = false; toast(r.text || T('failed'), true); return; }
-      if(r.itms_url){
-        openSheet('<h3>📲 OTA встановлення</h3>'
-          + '<p class="sub">Натисни кнопку нижче, щоб iOS почав встановлення (у PWA-режимі потрібен прямий дотик).</p>'
-          + '<a class="btn" id="instGo" href="' + esc(r.itms_url) + '" style="display:block;text-align:center;text-decoration:none">📲 Підтвердити встановлення</a>'
-          + '<button class="btn dim" id="instClose">' + T('cancel') + '</button>');
-        el('instClose').addEventListener('click', closeSheet);
-        try{ location.href = r.itms_url; }catch(e){}
-      } else {
-        closeSheet();
-        toast(r.text || T('install'));
-      }
-    }).catch(function(e){ el('instOta').disabled = false; toast(T('noConnection') + (e && e.message ? ' (' + e.message + ')' : ''), true); });
+  el('instDirect').addEventListener('click', function(){
+    el('instDirect').disabled = true;
+    el('instDirect').textContent = '⏳ ...';
+    api('install', {file: file, method: ''}, 120000).then(function(r){
+      el('instDirect').disabled = false;
+      if(!r || !r.ok){ toast((r && r.text) || T('failed'), true); return; }
+      closeSheet();
+      toast(r.text || T('install'));
+    }).catch(function(e){ el('instDirect').disabled = false; toast(T('noConnection') + (e && e.message ? ' (' + e.message + ')' : ''), true); });
   });
 }
 function openVersions(app){
