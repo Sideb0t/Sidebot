@@ -11605,7 +11605,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.178"
+SIDEBOT_VERSION = "2026.11.25.179"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -23464,10 +23464,6 @@ def _botupdate_do_exec_restart():
     try:
         if _OTA_SERVER.get("httpd") is not None:
             _OTA_SERVER["httpd"].server_close()
-    except Exception:
-        pass
-    try:
-        _minis_audio_stop()
     except Exception:
         pass
     try:
