@@ -6900,8 +6900,8 @@ def _minis_uninstall_supports():
     return _exe, _ok, "" if _ok else tr("miniapp_uninstall_unsupported")
 
 
-def _ensure_tunnel_ready(wait_secs=10.0):
-    """If 10.7.0.1:49152 is closed in Minis mode, trigger TurnOffData notification and wait."""
+def _ensure_tunnel_ready(wait_secs=12.0):
+    """If 10.7.0.1:49152 is closed in Minis mode, notify, trigger LocalDevVPN ON, and wait."""
     import socket as _sock
     def _is_open():
         try:
@@ -6916,13 +6916,26 @@ def _ensure_tunnel_ready(wait_secs=10.0):
         return True
     if MINIS_MODE:
         try:
-            _nm = _CELL_NOTIFY_BODY.get(CUR_LANG, _CELL_NOTIFY_BODY["uk"])
-            if _minis_notify("SideBot", _nm):
-                _end = time.time() + float(wait_secs)
-                while time.time() < _end:
-                    if _is_open():
-                        return True
-                    time.sleep(0.35)
+            _lg = (_ms_get("language") or CUR_LANG or "uk")
+            _vpn_msg = {
+                "uk": "🔌 Не бачу LocalDevVPN — вмикаю LocalDevVPN…",
+                "ru": "🔌 Не вижу LocalDevVPN — включаю LocalDevVPN…",
+                "de": "🔌 LocalDevVPN nicht erkannt — aktiviere LocalDevVPN…",
+                "en": "🔌 LocalDevVPN not detected — enabling LocalDevVPN…",
+            }.get(_lg, "🔌 LocalDevVPN not detected — enabling LocalDevVPN…")
+            _minis_notify("SideBot", _vpn_msg)
+            _ao = shutil.which("apple-open") or ("/usr/local/bin/apple-open" if os.path.exists("/usr/local/bin/apple-open") else "")
+            if _ao:
+                try:
+                    subprocess.Popen([_ao, "localdevvpn://enable?scheme=minis"],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                except Exception:
+                    pass
+            _end = time.time() + float(wait_secs)
+            while time.time() < _end:
+                if _is_open():
+                    return True
+                time.sleep(0.35)
         except Exception:
             pass
     return _is_open()
@@ -11608,7 +11621,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.187"
+SIDEBOT_VERSION = "2026.11.25.188"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 

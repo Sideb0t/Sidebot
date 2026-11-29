@@ -3548,9 +3548,14 @@ function renderSettings(){
     var txt;
     if(rem <= 0){
       txt = lbl + ({uk:'зараз…', ru:'сейчас…', de:'jetzt…', en:'now…'}[LANG] || 'now…');
-      if(!window._autoDuePing || (Date.now() - window._autoDuePing) > 8000){
+      if(!window._autoDuePing || (Date.now() - window._autoDuePing) > 12000){
         window._autoDuePing = Date.now();
-        if(typeof refreshState === 'function') setTimeout(refreshState, 600);
+        S.auto.last = new Date().toISOString();
+        if(!window._jobPollTimer && S.apps && S.apps.length){
+          send({action:'refresh_all'});
+        } else if(typeof refreshState === 'function'){
+          setTimeout(refreshState, 600);
+        }
       }
     }
     else {
