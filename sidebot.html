@@ -3165,13 +3165,13 @@ function renderApps(){
   var al = el('autoLine');
   if(al){
     var _am = (S.auto.mins != null) ? S.auto.mins : ((S.auto.hours||1)*60);
-    var _autoTxt = T('autoOn', S.auto.days, S.auto.hours);
-    if(_am < 60){
-      _autoTxt = _autoTxt.replace(/(\d+)\s*(год|ч|h|Std\.?)/i, _am + (LANG==='uk'?' хв':LANG==='ru'?' мин':LANG==='de'?' Min':' min'));
-    }
-    al.innerHTML = '<svg class="sb-svg" style="width:13px;height:13px;vertical-align:-2px;margin-right:5px" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3L2 6"/><path d="M22 6l-3-3"/><path d="M10 2h4"/></svg>' + esc(S.auto.on
-      ? (_autoTxt + (S.auto.n ? T('autoRefreshed', S.auto.n) : ''))
-      : T('autoOff'));
+    var _intTxt = (_am < 60) ? (_am + (LANG==='uk'?' хв':LANG==='ru'?' мин':LANG==='de'?' Min':' min'))
+      : (_am < 1440) ? (Math.round(_am/60) + (LANG==='uk'?' год':LANG==='ru'?' ч':LANG==='de'?' Std':' h'))
+      : (Math.round(_am/1440) + (LANG==='uk'?' дн':LANG==='ru'?' дн':LANG==='de'?' T':' d'));
+    var _onLbl = {uk:'Автооновлення УВІМК · кожні ', ru:'Автообновление ВКЛ · каждые ', de:'Auto-Refresh EIN · alle ', en:'Auto-Refresh ON · every '}[LANG] || 'Auto-Refresh ON · every ';
+    al.innerHTML = '<svg class="sb-svg" style="width:13px;height:13px;vertical-align:-2px;margin-right:5px" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3L2 6"/><path d="M22 6l-3-3"/><path d="M10 2h4"/></svg>' + (S.auto.on
+      ? (esc(_onLbl + _intTxt) + ' · <span id="appsAutoCd" style="color:var(--acc,#00e5ff);font-weight:600">—</span>')
+      : esc(T('autoOff')));
   }
   tickCountdowns();
 }
@@ -3532,18 +3532,29 @@ function renderSettings(){
     + '</select></div>';
   function _updAutoCd(){
     var c = el('autoCountdown');
-    if(!c) return;
-    if(!S.auto.on){ c.textContent = {uk:'Вимкнено', ru:'Выключено', de:'Aus', en:'Off'}[LANG] || 'Off'; return; }
+    var c2 = el('appsAutoCd');
+    if(!c && !c2) return;
+    if(!S.auto.on){
+      var _offT = {uk:'Вимкнено', ru:'Выключено', de:'Aus', en:'Off'}[LANG] || 'Off';
+      if(c) c.textContent = _offT;
+      if(c2) c2.textContent = _offT;
+      return;
+    }
     var m = Number((S.auto && S.auto.mins) || 60);
     var baseMs = S.auto && S.auto.last ? Date.parse(S.auto.last) : NaN;
     if(!isFinite(baseMs)) baseMs = Date.now();
     var rem = Math.max(0, Math.floor((baseMs + m * 60000 - Date.now()) / 1000));
     var lbl = {uk:'До оновлення: ', ru:'До обновления: ', de:'Nächstes Update in ', en:'Next update in '}[LANG] || 'Next: ';
-    if(rem <= 0){ c.textContent = lbl + ({uk:'зараз…', ru:'сейчас…', de:'jetzt…', en:'now…'}[LANG] || 'now…'); return; }
-    var dd = Math.floor(rem / 86400), hh = Math.floor((rem % 86400) / 3600), mm = Math.floor((rem % 3600) / 60), ss = rem % 60;
-    var p = function(n){ return (n<10?'0':'')+n; };
-    var tStr = dd > 0 ? (dd+_dayUnit+' '+p(hh)+':'+p(mm)+':'+p(ss)) : (hh > 0 ? (p(hh)+':'+p(mm)+':'+p(ss)) : (p(mm)+':'+p(ss)));
-    c.textContent = '⏱ ' + lbl + tStr;
+    var txt;
+    if(rem <= 0){ txt = lbl + ({uk:'зараз…', ru:'сейчас…', de:'jetzt…', en:'now…'}[LANG] || 'now…'); }
+    else {
+      var dd = Math.floor(rem / 86400), hh = Math.floor((rem % 86400) / 3600), mm = Math.floor((rem % 3600) / 60), ss = rem % 60;
+      var p = function(n){ return (n<10?'0':'')+n; };
+      var tStr = dd > 0 ? (dd+_dayUnit+' '+p(hh)+':'+p(mm)+':'+p(ss)) : (hh > 0 ? (p(hh)+':'+p(mm)+':'+p(ss)) : (p(mm)+':'+p(ss)));
+      txt = '⏱ ' + lbl + tStr;
+    }
+    if(c) c.textContent = txt;
+    if(c2) c2.textContent = txt.replace(/^⏱\s*/, '');
   }
   _updAutoCd();
   if(window._autoCdTimer) clearInterval(window._autoCdTimer);

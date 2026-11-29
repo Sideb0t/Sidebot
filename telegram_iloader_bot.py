@@ -11608,7 +11608,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.185"
+SIDEBOT_VERSION = "2026.11.25.186"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12088,9 +12088,20 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     d["auto_check_hours"] = _v
                     d["auto_check_mins"] = _v * 60
             _ms_save(d)
-            _atxt = (tr("miniapp_auto_on") % (
-                d.get("auto_refresh_days"), d.get("auto_check_hours"))
-                if d.get("auto_refresh") else tr("miniapp_auto_off"))
+            _am = int(d.get("auto_check_mins") or 60)
+            _lg = (_ms_get("language") or CUR_LANG or "uk")
+            if _am < 60:
+                _iv = "%d %s" % (_am, {"uk": "хв", "ru": "мин", "de": "Min"}.get(_lg, "min"))
+            elif _am < 1440:
+                _iv = "%d %s" % (_am // 60, {"uk": "год", "ru": "ч", "de": "Std"}.get(_lg, "h"))
+            else:
+                _iv = "%d %s" % (_am // 1440, {"uk": "дн", "ru": "дн", "de": "T"}.get(_lg, "d"))
+            _atxt = ({
+                "uk": "⏱ Автооновлення УВІМК · кожні %s",
+                "ru": "⏱ Автообновление ВКЛ · каждые %s",
+                "de": "⏱ Auto-Refresh EIN · alle %s",
+                "en": "⏱ Auto-Refresh ON · every %s",
+            }.get(_lg, "⏱ Auto-Refresh ON · every %s") % _iv) if d.get("auto_refresh") else tr("miniapp_auto_off")
             return {"ok": True, "text": _atxt,
                     "state": _miniapp_state()}
         if _action == "set_ask_signopts":
