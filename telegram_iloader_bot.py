@@ -11549,7 +11549,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.159"
+SIDEBOT_VERSION = "2026.11.25.160"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11872,7 +11872,8 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         _bnd = str(_rec.get("signed_bundle")).strip()
                         break
                 _ok, _out = _run_sl_tool(["jit", "--ipa", _bnd], _to=30)
-                return {"ok": _ok, "text": f"⚡ JIT активовано для {_bnd}" if _ok else (_out[-500:] or "jit failed"), "raw": _out}
+                _jit_line = next((ln for ln in _out.splitlines() if ln.startswith("JIT_OK ")), "")
+                return {"ok": _ok, "text": (f"⚡ JIT: {_bnd}\n{_jit_line}" if _jit_line else f"⚡ JIT активовано для {_bnd}") if _ok else (_out[-500:] or "jit failed"), "raw": _out}
 
             if _action == "installed_apps":
                 _ok, _out = _run_sl_tool(["apps"], _to=25)
