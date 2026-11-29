@@ -11608,7 +11608,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.180"
+SIDEBOT_VERSION = "2026.11.25.181"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -20879,7 +20879,7 @@ def _auto_refresh_loop():
             _m = int(_ms_load().get("auto_check_mins") or 60)
         except Exception:
             _m = 60
-        time.sleep(30 if _m <= 15 else (60 if _m <= 60 else 300))
+        time.sleep(15 if _m <= 5 else (30 if _m <= 15 else (60 if _m <= 60 else 300)))
 
 
 def _finish_add_profile(chat_id, udid):
