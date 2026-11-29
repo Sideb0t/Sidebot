@@ -2610,13 +2610,13 @@ function showDetail(cmd, text, items){
       row.appendChild(b1);
     }
     if(it.export_pairing){
-      var bexp = document.createElement('button');
-      bexp.className = 'btn ghost rowbtn'; bexp.textContent = T('exportBtn');
-      bexp.addEventListener('click', function(){
-        var u = '/miniapp-pairing-export?name=' + encodeURIComponent(it.export_pairing);
-        if(typeof sbDownloadFile === 'function'){ sbDownloadFile(u, it.export_pairing); }
-        else { window.open(u, '_blank'); }
-      });
+      var bexp = document.createElement('a');
+      bexp.className = 'btn ghost rowbtn';
+      bexp.textContent = T('exportBtn');
+      bexp.href = '/miniapp-pairing-export?name=' + encodeURIComponent(it.export_pairing);
+      bexp.setAttribute('download', it.export_pairing);
+      bexp.setAttribute('target', '_top');
+      bexp.style.textDecoration = 'none';
       row.appendChild(bexp);
     }
     if(it.chat){
