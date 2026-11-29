@@ -2912,10 +2912,7 @@ if(el('ipaUrlBtn')){
     }
     var ota = !!(el('importOtaChk') && el('importOtaChk').checked);
     el('ipaUrlBtn').disabled = true;
-    api_call = (typeof send === 'function')
-      ? send({action:'install_url', url: u, ota: ota}, {quiet:true})
-      : Promise.reject(new Error('send unavailable'));
-    api_call.then(function(r){
+    apiCmd({action:'install_url', url: u, ota: ota}, 30000).then(function(r){
       el('ipaUrlBtn').disabled = false;
       if(!r || !r.ok){
         showImportResult('<div class="resrow"><b>'+esc(T('installUrlBtn'))+'</b><div class="meta">'+esc((r && r.text) || T('ipaUrlBad'))+'</div></div>');
