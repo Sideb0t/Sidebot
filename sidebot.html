@@ -1492,7 +1492,13 @@ de: {
   clipBtn:"Home-Kurzbefehl"
 }
 };
-var LANG = (S.lang && I18N[S.lang]) ? S.lang : 'en';
+try{
+  var _cs = localStorage.getItem('sidebot_cached_state');
+  if(_cs){ var _cp = JSON.parse(_cs); if(_cp && typeof _cp === 'object'){ for(var _ck in _cp){ S[_ck] = _cp[_ck]; } } }
+  var _cl = localStorage.getItem('sidebot_lang');
+  if(_cl && I18N[_cl]) S.lang = _cl;
+}catch(e){}
+var LANG = (S.lang && I18N[S.lang]) ? S.lang : 'uk';
 function T(k){
   var d = I18N[LANG] || I18N.en;
   var v = (d && d[k] != null) ? d[k] : I18N.en[k];
@@ -1648,6 +1654,10 @@ function handleApiResult(cmd, r){
 }
 function applyState(st){
   if(!st || typeof st !== 'object') return;
+  try{
+    if(st.lang) localStorage.setItem('sidebot_lang', st.lang);
+    localStorage.setItem('sidebot_cached_state', JSON.stringify(st));
+  }catch(e){}
   if(typeof st.backend === 'string') S.backend = st.backend;
   if(st.uc && typeof st.uc === 'object') for(var k in S.uc){ if(k in st.uc) S.uc[k] = st.uc[k]; }
   if(typeof st.cell === 'boolean') S.cell = st.cell;
