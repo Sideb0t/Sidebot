@@ -11605,7 +11605,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.175"
+SIDEBOT_VERSION = "2026.11.25.177"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12025,7 +12025,8 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _miniapp_job_set(_jid, "done" if _ok_p else "error", _msg)
                     print("[PAIR_WIFI] finished ok=%s" % _ok_p, flush=True)
                     if _ok_p:
-                        time.sleep(1.5)
+                        print("[PAIR_WIFI] requesting immediate clean restart", flush=True)
+                        time.sleep(0.4)
                         _botupdate_restart()
                 except Exception as _pe:
                     _miniapp_job_set(_jid, "error", str(_pe))
@@ -12041,7 +12042,8 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _msg = ("✅ Cellular Paired! rp_pairing_file.plist saved." if LOCAL_ONLY else "✅ Cellular Paired! Check Telegram.") if _ok_p else "Cellular pairing failed"
                     _miniapp_job_set(_jid, "done" if _ok_p else "error", _msg)
                     if _ok_p:
-                        time.sleep(1.5)
+                        print("[PAIR_CELL] requesting immediate clean restart", flush=True)
+                        time.sleep(0.4)
                         _botupdate_restart()
                 except Exception as _pe:
                     _miniapp_job_set(_jid, "error", str(_pe))
@@ -23479,9 +23481,14 @@ def _botupdate_do_exec_restart():
     except Exception:
         pass
     _bot = os.path.abspath(__file__)
-    _extra = " --local" if LOCAL_ONLY else ""
+    _argv = [sys.executable, _bot] + (["--local"] if LOCAL_ONLY else [])
+    print("[RESTART] immediate os.execv -> %s" % " ".join(_argv), flush=True)
     try:
-        subprocess.Popen(["sh", "-c", "sleep 1.5; cd \"$1\"; exec \"$2\" \"$3\"" + _extra + " >> /tmp/bot.log 2>&1",
+        os.execv(sys.executable, _argv)
+    except Exception as _re:
+        print("[RESTART] execv err=%s" % _re, flush=True)
+    try:
+        subprocess.Popen(["sh", "-c", "cd \"$1\"; exec \"$2\" \"$3\"" + (" --local" if LOCAL_ONLY else "") + " >> /tmp/bot.log 2>&1",
                           "sh", BASE_DIR, sys.executable, _bot],
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True,
