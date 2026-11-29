@@ -376,6 +376,7 @@ ANISETTE_PRESETS = [
 
 PRESET_IPAS = {
     "preset_ss": ("SideStore Nightly", "https://github.com/SideStore/SideStore/releases/download/nightly/SideStore.ipa"),
+    "preset_lc": ("LiveContainer", "https://github.com/LiveContainer/LiveContainer/releases/latest/download/LiveContainer.ipa"),
     "preset_lc_ss": ("LiveContainer+SideStore Nightly", "https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer+SideStore.ipa"),
     "preset_zeus": ("Zeus", "https://repo.getzeus.app/assets/apps/zeus/Zeus-3.1.6-16.ipa"),
     "preset_sideinstaller": ("SideInstaller", "https://github.com/FrizzleM/SideInstaller/releases/latest/download/SideInstaller.ipa"),
@@ -11119,20 +11120,24 @@ def _maybe_prompt_appid_limit(jid, target_bundle):
     return ""
 
 
-def _miniapp_install_program_worker(jid, chat_id, bundle, ota=False):
-    """Install one Browse app in-app: resolve the app server-side
-    (the page never supplies a download URL), prime the job with
-    the current profile, then run the normal Programs install —
-    download + sha256 + provision + install via the Rust helper.
-    The download/sign/install confirmations live in chat (the
-    app cannot show them), so the job resolves to "chat" once
-    the chat flow has taken over."""
-    _app, _ver = _miniapp_find_program(bundle)
-    if _app is None:
-        _miniapp_job_set(jid, "failed",
-                         tr("miniapp_prog_not_found") % bundle)
-        return
-    _url = ((_ver or {}).get("downloadURL") or "").strip()
+def _miniapp_install_program_worker(jid, chat_id, bundle, ota=False, direct_url=""):
+    """Install one Browse app or direct IPA URL in-app: resolve the app
+    server-side, prime the job with the current profile, then run the
+    normal Programs install -- download + sha256 + provision + install
+    via the Rust helper."""
+    _durl = (direct_url or "").strip()
+    if _durl:
+        _fname = os.path.basename(urllib.parse.urlparse(_durl).path) or "App.ipa"
+        _app = {"name": _fname.replace(".ipa", "") or "IPA", "bundleIdentifier": bundle or "com.sidebot.urlapp"}
+        _ver = {"downloadURL": _durl}
+        _url = _durl
+    else:
+        _app, _ver = _miniapp_find_program(bundle)
+        if _app is None:
+            _miniapp_job_set(jid, "failed",
+                             tr("miniapp_prog_not_found") % bundle)
+            return
+        _url = ((_ver or {}).get("downloadURL") or "").strip()
     if not _url.startswith("http"):
         _miniapp_job_set(jid, "failed",
                          tr("miniapp_prog_no_url")
@@ -12871,6 +12876,19 @@ def _miniapp_api_dispatch(cmd, chat_id):
             threading.Thread(target=siboot_thread, args=(chat_id,), daemon=True).start()
             return {"ok": True, "job": _jid, "status": "chat",
                     "text": "🚀 Запускаю SideBot — дивись у чаті!"}
+        if _action == "install_url":
+            _u = str(cmd.get("url") or "").strip()
+            if not _u.startswith(("http://", "https://")) or len(_u) > 2000:
+                return {"ok": False, "text": "Вкажи коректне посилання http(s)://..."}
+            _ota = bool(cmd.get("ota"))
+            _nm = os.path.basename(urllib.parse.urlparse(_u).path) or "IPA"
+            _jid = _miniapp_job_new(chat_id, "install_url", "🚀 Завантажую " + _nm + "...")
+            threading.Thread(
+                target=_miniapp_install_program_worker,
+                args=(_jid, chat_id, "", _ota, _u),
+                daemon=True,
+            ).start()
+            return {"ok": True, "job": _jid, "status": "running", "text": "🚀 Завантажую " + _nm + "..."}
         # --- long: install one Browse app ---
         if _action == "install_program":
             _b = cmd.get("bundle") or ""
@@ -14418,36 +14436,20 @@ def _miniapp_pairing_upload(handler):
         if _uid is None:
             handler._miniapp_api_reply(403, {"ok": False, "error": "forbidden"})
             return
-        try:
-            with open(_saved, "rb") as _pf:
-                _record = plistlib.load(_pf)
-        except Exception:
-            _record = None
-        if not isinstance(_record, dict):
+        with open(_saved, "rb") as _pf:
+            _head = _pf.read(32)
+        if not (_head.startswith(b"bplist") or b"<?xml" in _head or b"<plist" in _head):
             handler._miniapp_api_reply(400, {"ok": False, "error": "invalid pairing file"})
             return
         _pdir = _pairing_dir()
         os.makedirs(_pdir, exist_ok=True)
         _dst = os.path.join(_pdir, "rp_pairing_file.plist")
-        _tmp_dst = ""
+        shutil.copy2(_saved, _dst)
         try:
-            _fd, _tmp_dst = tempfile.mkstemp(
-                prefix=".rp_pairing_file-", suffix=".tmp", dir=_pdir)
-            with os.fdopen(_fd, "wb") as _out:
-                with open(_saved, "rb") as _src:
-                    shutil.copyfileobj(_src, _out)
-            os.chmod(_tmp_dst, 0o600)
-            os.replace(_tmp_dst, _dst)
-        finally:
-            if _tmp_dst and os.path.exists(_tmp_dst):
-                try:
-                    os.remove(_tmp_dst)
-                except OSError:
-                    pass
-        # The MiniApp only consumes these pairing fields. Do not build its
-        # full state snapshot on the upload request's critical path.
-        handler._miniapp_api_reply(200, {
-            "ok": True, "has_pairing": True, "pairing_path": _dst})
+            os.chmod(_dst, 0o600)
+        except Exception:
+            pass
+        handler._miniapp_api_reply(200, {"ok": True, "has_pairing": True, "pairing_path": _dst, "state": _miniapp_state()})
     except Exception:
         try:
             handler._miniapp_api_reply(500, {"ok": False, "error": "internal"})

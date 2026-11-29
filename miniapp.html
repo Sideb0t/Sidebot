@@ -428,6 +428,10 @@
       <input type="text" id="q" data-i18n-ph="searchPh" placeholder="App name, developer or bundle ID…" autocomplete="off">
       <button class="btn" id="searchBtn" data-i18n="search">Search</button>
       <button class="btn" id="importBtn" style="margin-top:10px" data-i18n="importIpa">+ Import IPA</button>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input type="url" id="ipaUrlInput" data-i18n-ph="ipaUrlPh" placeholder="https://.../app.ipa" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;margin:0">
+        <button class="btn" id="ipaUrlBtn" type="button" data-i18n="installUrlBtn" style="width:auto;margin:0;white-space:nowrap;padding:0 14px">🔗 URL</button>
+      </div>
       <label id="importOtaLabel" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.32);cursor:pointer;user-select:none;transition:all .2s">
         <span style="display:inline-flex;align-items:center;gap:10px;min-width:0">
           <svg style="width:22px;height:22px;flex:0 0 22px;stroke:var(--acc-bright,#5ceeff);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(0,229,255,.45))" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -898,7 +902,8 @@ en: {
   sourcesNote:"Tap a source to enable or disable it. The last enabled source cannot be disabled. The ✕ removes it. Changes apply right here — no need to leave the app.",
   removeSource:"Remove source", removeSourceBody:"Remove the source \"%s\" from the list? Apps already installed stay on the phone.",
   enabledSources:"Enabled sources", searchPh:"App name, developer or bundle ID…", search:"Search",
-  importIpa:"+ Import IPA", browseNote:"Tap Install on any app to install it right here. + Import IPA signs an IPA from your Files.",
+  importIpa:"+ Import IPA",
+  ipaUrlPh:"https://.../app.ipa", installUrlBtn:"🔗 Install URL", ipaUrlBad:"Enter a valid http(s):// .ipa URL", browseNote:"Tap Install on any app to install it right here. + Import IPA signs an IPA from your Files.",
   active:"Active", refreshAll:"Refresh All", noUpdates:"No Updates Available",
   updOne:"1 Update Available", updMany:"%s Updates Available",
   viewIds:"View App IDs", appIdLine:"%s of %s App IDs used · %s left",
@@ -1046,7 +1051,8 @@ uk: {
   sourcesNote:"Натисни на джерело, щоб увімкнути або вимкнути його. Останнє увімкнене вимкнути не можна. ✕ видаляє джерело. Зміни діють одразу — виходити з застосунку не потрібно.",
   removeSource:"Видалити джерело", removeSourceBody:"Видалити джерело «%s» зі списку? Уже встановлені додатки лишаться на телефоні.",
   enabledSources:"Увімкнені джерела", searchPh:"Назва, розробник або bundle ID…", search:"Шукати",
-  importIpa:"+ Імпорт IPA", browseNote:"Натисни «Встановити» на будь-якому додатку — він встановиться одразу тут. + Імпорт IPA підписує IPA з твоїх Файлів.",
+  importIpa:"+ Імпорт IPA",
+  ipaUrlPh:"https://.../app.ipa", installUrlBtn:"🔗 За URL", ipaUrlBad:"Вкажи коректне посилання http(s)://...", browseNote:"Натисни «Встановити» на будь-якому додатку — він встановиться одразу тут. + Імпорт IPA підписує IPA з твоїх Файлів.",
   active:"Активні", refreshAll:"Оновити всі", noUpdates:"Оновлень немає",
   updOne:"Доступне 1 оновлення", updMany:"Доступно оновлень: %s",
   viewIds:"App IDs", appIdLine:"Використано %s з %s App IDs · лишилось %s",
@@ -1194,7 +1200,8 @@ ru: {
   sourcesNote:"Нажми на источник, чтобы включить или отключить его. Последний включённый отключить нельзя. ✕ удаляет источник. Изменения действуют сразу — выходить из приложения не нужно.",
   removeSource:"Удалить источник", removeSourceBody:"Удалить источник «%s» из списка? Уже установленные приложения останутся на телефоне.",
   enabledSources:"Включённые источники", searchPh:"Название, разработчик или bundle ID…", search:"Искать",
-  importIpa:"+ Импорт IPA", browseNote:"Нажми «Установить» на любом приложении — оно установится сразу здесь. + Импорт IPA подписывает IPA из твоих Файлов.",
+  importIpa:"+ Импорт IPA",
+  ipaUrlPh:"https://.../app.ipa", installUrlBtn:"🔗 По URL", ipaUrlBad:"Укажи корректную ссылку http(s)://...", browseNote:"Нажми «Установить» на любом приложении — оно установится сразу здесь. + Импорт IPA подписывает IPA из твоих Файлов.",
   active:"Активные", refreshAll:"Обновить все", noUpdates:"Обновлений нет",
   updOne:"Доступно 1 обновление", updMany:"Доступно обновлений: %s",
   viewIds:"App IDs", appIdLine:"Использовано %s из %s App IDs · осталось %s",
@@ -1342,7 +1349,8 @@ de: {
   sourcesNote:"Tippe eine Quelle an, um sie ein- oder auszuschalten. Die letzte aktive Quelle lässt sich nicht abschalten. ✕ entfernt sie. Änderungen gelten sofort — die App muss nicht verlassen werden.",
   removeSource:"Quelle entfernen", removeSourceBody:"Quelle „%s“ aus der Liste entfernen? Bereits installierte Apps bleiben auf dem Telefon.",
   enabledSources:"Aktive Quellen", searchPh:"App-Name, Entwickler oder Bundle-ID…", search:"Suchen",
-  importIpa:"+ IPA importieren", browseNote:"Tippe bei einer App auf Installieren — sie wird direkt hier installiert. + IPA importieren signiert eine IPA aus deinen Dateien.",
+  importIpa:"+ IPA importieren",
+  ipaUrlPh:"https://.../app.ipa", installUrlBtn:"🔗 Per URL", ipaUrlBad:"Gib eine gültige http(s)://-URL ein", browseNote:"Tippe bei einer App auf Installieren — sie wird direkt hier installiert. + IPA importieren signiert eine IPA aus deinen Dateien.",
   active:"Aktiv", refreshAll:"Alle erneuern", noUpdates:"Keine Updates verfügbar",
   updOne:"1 Update verfügbar", updMany:"%s Updates verfügbar",
   viewIds:"App-IDs", appIdLine:"%s von %s App-IDs benutzt · %s übrig",
@@ -2895,6 +2903,28 @@ el('importBtn').addEventListener('click', function(){
      its choices ride along with the upload. */
   el('ipaFile').click();
 });
+if(el('ipaUrlBtn')){
+  el('ipaUrlBtn').addEventListener('click', function(){
+    var u = (el('ipaUrlInput') && el('ipaUrlInput').value || '').trim();
+    if(!/^https?:\/\//i.test(u)){
+      showImportResult('<div class="resrow"><b>'+esc(T('installUrlBtn'))+'</b><div class="meta">'+esc(T('ipaUrlBad'))+'</div></div>');
+      return;
+    }
+    var ota = !!(el('importOtaChk') && el('importOtaChk').checked);
+    el('ipaUrlBtn').disabled = true;
+    api('install_url', {url: u, ota: ota}).then(function(r){
+      el('ipaUrlBtn').disabled = false;
+      if(!r || !r.ok){
+        showImportResult('<div class="resrow"><b>'+esc(T('installUrlBtn'))+'</b><div class="meta">'+esc((r && r.text) || T('ipaUrlBad'))+'</div></div>');
+        return;
+      }
+      if(r.job) startJobPoll(r.job, u.split('/').pop() || 'IPA', 'install_program');
+    }).catch(function(e){
+      el('ipaUrlBtn').disabled = false;
+      showImportResult('<div class="resrow"><b>'+esc(T('installUrlBtn'))+'</b><div class="meta">'+esc(e && e.message || String(e))+'</div></div>');
+    });
+  });
+}
 el('ipaFile').addEventListener('change', function(){
   var f = el('ipaFile').files && el('ipaFile').files[0];
   el('ipaFile').value = '';
