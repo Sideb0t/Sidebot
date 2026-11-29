@@ -11608,7 +11608,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.183"
+SIDEBOT_VERSION = "2026.11.25.184"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12059,8 +12059,14 @@ def _miniapp_api_dispatch(cmd, chat_id):
             d = _ms_load()
             if _action == "toggle_autorefresh":
                 d["auto_refresh"] = not bool(d.get("auto_refresh"))
+                if d["auto_refresh"]:
+                    d["last_check"] = ""
+                    d["last_auto"] = {}
             if isinstance(cmd.get("value"), bool):
                 d["auto_refresh"] = cmd["value"]
+            if _action == "set_auto":
+                d["last_check"] = ""
+                d["last_auto"] = {}
             for _k, _lo, _hi in (("days", 1, MINIAPP_AUTO_DAYS_MAX),
                                  ("hours", 1, 168),
                                  ("mins", 2, 10080)):
@@ -20811,13 +20817,15 @@ def _auto_refresh_once(force=False):
         _ms["last_check"] = _now.isoformat()
         if job.get("step") in _MINIAPP_BUSY_STEPS or job.get("dl_active") \
                 or job.get("api_jid"):
+            print("[AUTO_REFRESH] skip busy step=%s dl=%s jid=%s" % (job.get("step"), job.get("dl_active"), job.get("api_jid")), flush=True)
             _auto_log_add(_ms, "Пропущено: зараз іде інше завдання")
             _ms_save(_ms)
             return "Зараз виконується інше завдання"
         _last = dict(_ms.get("last_auto") or {})
         _days = int(_ms.get("auto_refresh_days") or 5)
         _cooldown = timedelta(minutes=_mins)
-        _apps = [r for r in load_installed() if isinstance(r, dict) and r.get("bundle") and (r.get("ipa_path") or r.get("source_url") or r.get("source"))]
+        _apps = [r for r in load_installed() if isinstance(r, dict) and r.get("bundle") and not r.get("deactivated")]
+        print("[AUTO_REFRESH] check mins=%d apps=%d" % (_mins, len(_apps)), flush=True)
         if not _apps:
             _auto_log_add(_ms, "Немає додатків для автооновлення")
             _ms_save(_ms)
@@ -20832,6 +20840,7 @@ def _auto_refresh_once(force=False):
             _last[_b] = _now.isoformat()
             _ms["last_auto"] = _last
             _title = rec.get("title", _b)
+            print("[AUTO_REFRESH] starting %s (%s)" % (_title, _b), flush=True)
             _auto_log_add(_ms, "Запуск оновлення: %s" % _title)
             _ms_save(_ms)
             send_message(OWNER_ID, tr("miniapp_auto_started") % (
@@ -20839,6 +20848,7 @@ def _auto_refresh_once(force=False):
                 (rec.get("profile_expires", "") or "")[:10], _days))
             handle_action(OWNER_ID, "refresh_install:" + _b, "reply", None)
             return "🔄 Запущено автооновлення для " + _title
+        print("[AUTO_REFRESH] all apps within cooldown (%dm)" % _mins, flush=True)
         _auto_log_add(_ms, "Усі додатки вже оновлювались у цьому інтервалі")
         _ms_save(_ms)
         return "⏳ Усі додатки вже оновлювались у цьому інтервалі"
@@ -20868,7 +20878,7 @@ def _auto_refresh_once(force=False):
 def _auto_refresh_loop():
     """Housekeeping loop. Sleeps 30s when fast interval (<10m) is set,
     otherwise up to 600s."""
-    time.sleep(60)
+    time.sleep(15)
     while True:
         try:
             print("[AUTO_REFRESH] tick", flush=True)
