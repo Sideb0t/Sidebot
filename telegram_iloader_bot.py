@@ -9061,7 +9061,7 @@ fetch('/launch-api/'+encodeURIComponent(b)).then(function(r){return r.json();}).
                         pass
                 _lp = ENV.get("OTA_PORT", "8080").strip() or "8080"
                 self.send_response(301)
-                self.send_header("Location", "http://127.0.0.1:%s/miniapp.html?udid=%s" % (_lp, urllib.parse.quote(_u_found)))
+                self.send_header("Location", "http://127.0.0.1:%s/sidebot.html?udid=%s" % (_lp, urllib.parse.quote(_u_found)))
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
@@ -9231,8 +9231,8 @@ fetch('/launch-api/'+encodeURIComponent(b)).then(function(r){return r.json();}).
         # appstore.html is the App Store UI of the same bot: served
         # from the bot folder, same token-in-URL launch, same
         # localhost-only server behind the tunnel.
-        _file = os.path.join(BASE_DIR, os.path.basename(_path))
-        if not os.path.exists(_file) and _path == "/sidebot.html":
+        _file = os.path.join(BASE_DIR, "sidebot.html" if _path == "/miniapp.html" else os.path.basename(_path))
+        if not os.path.exists(_file) and _path in ("/sidebot.html", "/miniapp.html"):
             _file = os.path.join(BASE_DIR, "miniapp.html")
         try:
             with open(_file, "rb") as f:
@@ -11549,7 +11549,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.155"
+SIDEBOT_VERSION = "2026.11.25.156"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -23039,7 +23039,7 @@ _BOTUPDATE_BUSY_STEPS = ("prov_running", "prov_2fa_waiting", "pair_running",
 
 # Exact allowlisted files (relative to the bot folder / archive root).
 _BOTUPDATE_FILES = {
-    "telegram_iloader_bot.py", "miniapp.html", "appstore.html",
+    "telegram_iloader_bot.py", "sidebot.html", "appstore.html",
     "ipatool", "sideloader", "start.sh", "appstore-icon.png",
     "Sidebot+keepalive.shortcut", "sidebot-keepalive-webclip.mobileconfig",
     "stage_install.py", "direct_tunnel.py", "probe_handshake.py",
