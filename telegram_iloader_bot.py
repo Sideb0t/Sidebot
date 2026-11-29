@@ -11602,10 +11602,10 @@ def _miniapp_appdata_restore_worker(jid, chat_id, bundle, idx):
 # --- In-app API dispatch (Minis) ----------------------------------------------
 
 try:
-    threading.stack_size(512 * 1024)
+    threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.171"
+SIDEBOT_VERSION = "2026.11.25.172"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12017,6 +12017,10 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     if not _ok_p:
                         _ok_p = _pair_via_siboot_minis(chat_id, api_jid=_jid)
                     _msg = ("✅ Paired! rp_pairing_file.plist saved." if LOCAL_ONLY else "✅ Paired! Check Telegram.") if _ok_p else "Pairing failed"
+                    try:
+                        gc.collect()
+                    except Exception:
+                        pass
                     _log_proc_health("after_pair")
                     _miniapp_job_set(_jid, "done" if _ok_p else "error", _msg)
                     print("[PAIR_WIFI] finished ok=%s" % _ok_p, flush=True)
@@ -12047,8 +12051,8 @@ def _miniapp_api_dispatch(cmd, chat_id):
             if isinstance(cmd.get("value"), bool):
                 d["auto_refresh"] = cmd["value"]
             for _k, _lo, _hi in (("days", 1, MINIAPP_AUTO_DAYS_MAX),
-                                 ("hours", 1, 24),
-                                 ("mins", 2, 1440)):
+                                 ("hours", 1, 168),
+                                 ("mins", 2, 10080)):
                 if cmd.get(_k) is None:
                     continue
                 try:
