@@ -11547,7 +11547,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.162"
+SIDEBOT_VERSION = "2026.11.25.163"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11746,7 +11746,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
             _names = _ms_get("cell_names") or {}
             _sc = (_names.get(_which) if isinstance(_names, dict) else "") or ("TurnOffData" if _which == "off" else "TurnOnData")
             return {"ok": True, "toggle": _which, "toggle_name": _sc}
-        if _action in ("tool_diag", "tool_location", "tool_devmode", "tool_jit", "tool_syslog", "tool_crashes", "tool_screenshot"):
+        if _action in ("tool_diag", "tool_location", "tool_devmode", "tool_jit", "tool_syslog", "tool_crashes", "tool_screenshot", "installed_apps"):
             def _run_sl_tool(_sub_args, _to=30):
                 _exe = resolve_sideloader()
                 if not _exe:
@@ -12936,7 +12936,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 return {"ok": False, "text": "Вкажи коректне посилання http(s)://..."}
             _ota = bool(cmd.get("ota"))
             _nm = os.path.basename(urllib.parse.urlparse(_u).path) or "IPA"
-            _jid = _miniapp_job_new(chat_id, "install_url", "🚀 Завантажую " + _nm + "...")
+            _jid = _miniapp_job_new("install_url", _nm)
             threading.Thread(
                 target=_miniapp_install_program_worker,
                 args=(_jid, chat_id, "", _ota, _u),
