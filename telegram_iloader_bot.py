@@ -11605,7 +11605,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.172"
+SIDEBOT_VERSION = "2026.11.25.174"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12024,6 +12024,9 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _log_proc_health("after_pair")
                     _miniapp_job_set(_jid, "done" if _ok_p else "error", _msg)
                     print("[PAIR_WIFI] finished ok=%s" % _ok_p, flush=True)
+                    if _ok_p:
+                        time.sleep(1.5)
+                        _botupdate_restart()
                 except Exception as _pe:
                     _miniapp_job_set(_jid, "error", str(_pe))
             threading.Thread(target=_pw, daemon=True).start()
@@ -12037,6 +12040,9 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         _ok_p = _pair_via_siboot_minis(chat_id, api_jid=_jid)
                     _msg = ("✅ Cellular Paired! rp_pairing_file.plist saved." if LOCAL_ONLY else "✅ Cellular Paired! Check Telegram.") if _ok_p else "Cellular pairing failed"
                     _miniapp_job_set(_jid, "done" if _ok_p else "error", _msg)
+                    if _ok_p:
+                        time.sleep(1.5)
+                        _botupdate_restart()
                 except Exception as _pe:
                     _miniapp_job_set(_jid, "error", str(_pe))
             threading.Thread(target=_pc, daemon=True).start()
