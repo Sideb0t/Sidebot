@@ -7537,6 +7537,33 @@ _CELL_NOTIFY_BODY = {
 }
 
 
+def _ntfy_send(title, body):
+    """Send push notification via ntfy.sh when apple-notification is unavailable (e.g. Clawsy)."""
+    _topic = str(_ms_get("ntfy_topic") or "").strip().strip("/")
+    if not _topic:
+        return False, "ntfy_topic not set"
+    try:
+        import urllib.request as _ur
+        _url = _topic if _topic.startswith("http") else ("https://ntfy.sh/" + _topic)
+        _hdrs = {
+            "Title": str(title or "SideBot").encode("utf-8"),
+            "Priority": "high",
+            "Tags": "iphone",
+            "Content-Type": "text/plain; charset=utf-8",
+        }
+        _bl = str(body or "").lower()
+        if "localdevvpn" in _bl:
+            _hdrs["Click"] = "localdevvpn://enable?scheme=clawsy"
+        elif "turnoffdata" in _bl or "cellular" in _bl or "мобільн" in _bl or "мобильн" in _bl:
+            _hdrs["Click"] = "shortcuts://run-shortcut?name=TurnOffData"
+        _req = _ur.Request(_url, data=str(body or "").encode("utf-8"), headers=_hdrs, method="POST")
+        with _ur.urlopen(_req, timeout=8) as _resp:
+            return (200 <= _resp.status < 300), "ntfy OK"
+    except Exception as _ne:
+        _dbg("ntfy err=%s" % _ne)
+        return False, str(_ne)[:160]
+
+
 def _minis_notify(title, body):
     _ok, _ = _minis_notify_ex(title, body)
     return _ok
@@ -7547,7 +7574,10 @@ def _minis_notify_ex(title, body):
         "/usr/local/bin/apple-notification" if os.path.exists("/usr/local/bin/apple-notification") else ""
     )
     if not _exe:
-        return False, "apple-notification not found"
+        _nok, _ndet = _ntfy_send(title, body)
+        if _nok:
+            return True, _ndet
+        return False, ("apple-notification not found" if _ndet == "ntfy_topic not set" else _ndet)
     try:
         r = subprocess.run(
             [_exe, "schedule", "--title", str(title), "--body", str(body), "--after", "1", "--compact"],
@@ -10567,6 +10597,7 @@ def _miniapp_state():
             "backend": _ms.get("backend") or job.get("miniapp_backend") or "rust",
             "uc": _d,
             "cell": bool(_ms.get("cell")),
+            "ntfy_topic": str(_ms.get("ntfy_topic") or ""),
             "cell_delays": {"off": 0, "on": 0},
             "cell_names": {"off": "TurnOffData", "on": "TurnOnData"},
             "auto": {"on": bool(_ms.get("auto_refresh")),
@@ -11621,7 +11652,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.190"
+SIDEBOT_VERSION = "2026.11.25.191"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11774,6 +11805,13 @@ def _miniapp_api_dispatch(cmd, chat_id):
             _notify_msg = _CELL_NOTIFY_BODY.get(_lng, _CELL_NOTIFY_BODY["uk"])
             _ok_n, _det_n = _minis_notify_ex("SideBot", _notify_msg)
             return {"ok": _ok_n, "text": (_notify_msg if _ok_n else ("Помилка: " + _det_n))}
+        if _action == "set_ntfy":
+            _t = str(cmd.get("topic") or "").strip().strip("/")[:100]
+            _ms_set("ntfy_topic", _t)
+            return {"ok": True, "topic": _t}
+        if _action == "test_ntfy":
+            _ok_n, _det_n = _ntfy_send("SideBot", "🔔 Тестове сповіщення Clawsy / ntfy працює!")
+            return {"ok": _ok_n, "text": (_det_n if _ok_n else ("Помилка: " + _det_n))}
         if _action == "set_backend":
             _b = cmd.get("backend") or ""
             if _b == "jkidevice":
