@@ -11547,7 +11547,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.163"
+SIDEBOT_VERSION = "2026.11.25.164"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12807,6 +12807,37 @@ def _miniapp_api_dispatch(cmd, chat_id):
                                  daemon=True).start()
                 return {"ok": True, "job": _jid, "status": "started",
                         "text": ""}
+            if _action == "reinstall" and (cmd.get("source") or "") == "source":
+                _recs_s = load_installed()
+                _rec_s = next((r for r in _recs_s if r.get("bundle") == _b), None)
+                _src_url = str(((_rec_s or {}).get("source") or {}).get("url") or "").strip()
+                if _src_url.startswith("http"):
+                    _jid = _miniapp_job_new("install_url", _b)
+                    threading.Thread(
+                        target=_miniapp_install_program_worker,
+                        args=(_jid, chat_id, _b, False, _src_url),
+                        daemon=True,
+                    ).start()
+                    return {"ok": True, "job": _jid, "status": "started",
+                            "text": "🔄 Завантажую з джерела: " + _b}
+                _app_s, _ver_s = _miniapp_find_program(_b)
+                if _app_s is not None:
+                    _jid = _miniapp_job_new("install_program", _b)
+                    threading.Thread(
+                        target=_miniapp_install_program_worker,
+                        args=(_jid, chat_id, _b, False),
+                        daemon=True,
+                    ).start()
+                    return {"ok": True, "job": _jid, "status": "started",
+                            "text": "🔄 Завантажую з каталогу: " + _b}
+                _jid = _miniapp_job_new("reinstall", _b)
+                threading.Thread(
+                    target=_miniapp_api_refresh_worker,
+                    args=(_jid, chat_id, _b, True),
+                    daemon=True,
+                ).start()
+                return {"ok": True, "job": _jid, "status": "started",
+                        "text": tr("miniapp_api_refresh_started") % _b}
             _jid = _miniapp_job_new("refresh", _b)
             threading.Thread(target=_miniapp_api_refresh_worker,
                              args=(_jid, chat_id, _b), daemon=True).start()
