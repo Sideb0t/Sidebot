@@ -3532,8 +3532,10 @@ function renderSettings(){
         var d = parseInt(ch.dataset.ad, 10);
         if(!isFinite(d)) return;
         S.auto.days = d;
+        S.auto.mins = d * 1440;
+        S.auto.hours = d * 24;
         renderSettings();
-        send({action:'set_auto', days: d, mins: S.auto.mins});
+        send({action:'set_auto', days: d, mins: d * 1440});
       });
     });
   }

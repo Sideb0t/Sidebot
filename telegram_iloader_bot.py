@@ -9975,8 +9975,8 @@ def _ms_load():
         if isinstance(data.get(_k), bool):
             out[_k] = data[_k]
     for _k, _lo, _hi in (("auto_refresh_days", 1, MINIAPP_AUTO_DAYS_MAX),
-                         ("auto_check_hours", 1, 24),
-                         ("auto_check_mins", 2, 1440)):
+                         ("auto_check_hours", 1, 168),
+                         ("auto_check_mins", 2, 10080)):
         try:
             _v = int(data.get(_k))
         except Exception:
@@ -11605,7 +11605,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.170"
+SIDEBOT_VERSION = "2026.11.25.171"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -20792,7 +20792,7 @@ def _auto_refresh_once(force=False):
         _mins = int(_ms.get("auto_check_mins") or (int(_ms.get("auto_check_hours") or 1) * 60))
         _last_check = _parse_expiry(_ms.get("last_check") or "")
         if not force and _last_check is not None and (_now - _last_check) < timedelta(minutes=_mins):
-            return "Ще не настав час перевірки"
+            return "Ще не настав час оновлення"
         _ms["last_check"] = _now.isoformat()
         if job.get("step") in _MINIAPP_BUSY_STEPS or job.get("dl_active") \
                 or job.get("api_jid"):
@@ -20801,17 +20801,17 @@ def _auto_refresh_once(force=False):
             return "Зараз виконується інше завдання"
         _last = dict(_ms.get("last_auto") or {})
         _days = int(_ms.get("auto_refresh_days") or 5)
-        _cooldown = timedelta(minutes=_mins) if _mins <= 10 else timedelta(hours=20)
-        _due_list = _miniapp_auto_due(_now, _days, mins=_mins)
-        if not _due_list:
-            _auto_log_add(_ms, "Перевірка OK: усі додатки свіжі (нічого оновлювати)")
+        _cooldown = timedelta(minutes=_mins)
+        _apps = [r for r in load_installed() if isinstance(r, dict) and r.get("bundle") and (r.get("ipa_path") or r.get("source_url") or r.get("source"))]
+        if not _apps:
+            _auto_log_add(_ms, "Немає додатків для автооновлення")
             _ms_save(_ms)
-            return "✅ Усі додатки свіжі — оновлювати нічого не потрібно"
-        for rec in _due_list[:3]:
+            return "Немає додатків для автооновлення"
+        for rec in _apps:
             _b = rec.get("bundle", "")
             if not _b:
                 continue
-            _la = _parse_expiry(_last.get(_b) or "")
+            _la = _parse_expiry(_last.get(_b) or "") or _parse_expiry(rec.get("signed_at") or "")
             if not force and _la is not None and (_now - _la) < _cooldown:
                 continue
             _last[_b] = _now.isoformat()
@@ -20824,9 +20824,9 @@ def _auto_refresh_once(force=False):
                 (rec.get("profile_expires", "") or "")[:10], _days))
             handle_action(OWNER_ID, "refresh_install:" + _b, "reply", None)
             return "🔄 Запущено автооновлення для " + _title
-        _auto_log_add(_ms, "Перевірка OK: %d у черзі, але вже оновлювались <20г" % len(_due_list))
+        _auto_log_add(_ms, "Усі додатки вже оновлювались у цьому інтервалі")
         _ms_save(_ms)
-        return "⏳ Черга вже оновлювалась менше 20 годин тому"
+        return "⏳ Усі додатки вже оновлювались у цьому інтервалі"
         return
     st = load_ai_settings()
     if not st.get("auto_refresh", True):
@@ -20864,7 +20864,7 @@ def _auto_refresh_loop():
             _m = int(_ms_load().get("auto_check_mins") or 60)
         except Exception:
             _m = 60
-        time.sleep(30 if _m <= 10 else 600)
+        time.sleep(30 if _m <= 15 else (60 if _m <= 60 else 300))
 
 
 def _finish_add_profile(chat_id, udid):
