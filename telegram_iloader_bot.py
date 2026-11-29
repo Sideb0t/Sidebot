@@ -8140,6 +8140,29 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(_b)
             return
+        if _path == "/miniapp-pairing-export":
+            _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            _fn = os.path.basename((_qs.get("name") or [""])[0].strip())
+            if not _fn or _fn in (".", ".."):
+                self.send_error(400, "bad name")
+                return
+            _pf_path = os.path.join(_pairing_dir(), _fn)
+            if not os.path.isfile(_pf_path):
+                self.send_error(404, "pairing not found")
+                return
+            try:
+                with open(_pf_path, "rb") as _f:
+                    _pb = _f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Disposition", 'attachment; filename="%s"' % _fn.replace('"', ""))
+                self.send_header("Content-Length", str(len(_pb)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(_pb)
+            except Exception:
+                self.send_error(500, "read error")
+            return
         if _path == "/miniapp-cert-export":
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             _cid = (_qs.get("cid") or [""])[0].strip()
@@ -10699,13 +10722,20 @@ def _miniapp_api_show_text(screen):
         _items = _list_pairings()
         if not _items:
             return True, tr("pairings_empty"), []
-        _lines = [tr("pairings_title")]
+        _lg = (_ms_get("language") or CUR_LANG or "uk")
+        _p_hdr = {
+            "uk": "📁 Збережені файли парування. Натисни «Експорт», щоб зберегти на iPhone. Не передавай ці файли стороннім.",
+            "ru": "📁 Сохранённые файлы спаривания. Нажми «Экспорт», чтобы сохранить на iPhone. Не передавай эти файлы посторонним.",
+            "de": "📁 Gespeicherte Pairing-Dateien. Tippe auf «Exportieren», um auf dem iPhone zu sichern. Gib sie nicht an Dritte weiter.",
+            "en": "📁 Saved pairing files. Tap «Export» to save to your iPhone. Never share these files with anyone.",
+        }
+        _lines = [_p_hdr.get(_lg, _p_hdr["uk"])]
         _out = []
         for _it in _items:
-            _meta = "%s · %d KB" % (_it["mtime"], _it["size"] // 1024)
+            _meta = "%s · %d KB" % (_it["mtime"], max(1, (_it["size"] + 1023) // 1024) if _it["size"] else 0)
             _lines.append("• %s — %s" % (_it["name"], _meta))
             _out.append({"name": _it["name"], "meta": _meta,
-                         "chat": "pairing_send"})
+                         "export_pairing": _it["name"]})
         return True, "\n".join(_lines), _out
     if screen == "anisette":
         _cur = load_anisette()["url"]
@@ -11574,7 +11604,7 @@ try:
     threading.stack_size(512 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.165"
+SIDEBOT_VERSION = "2026.11.25.166"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 

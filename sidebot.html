@@ -935,7 +935,7 @@ en: {
   changesNote:"Changes apply right here — no need to leave the app.",
   newsStatus:"Build %s · %s installed app(s) · %s source(s) · backend %s", newsNone:"No news from your sources yet — news from repo.json shows up here.",
   detailTitle:"Details", tAppIds:"App IDs", tInfo:"App info", tAppdata:"App Data Backup", tCerts:"Certificates",
-  openBtn2:"Open", sendToChat:"Send to chat", restoreBtn:"Restore", setActive:"Set active", activeNow:"✓ Active",
+  openBtn2:"Open", sendToChat:"Send to chat", exportBtn:"Export", restoreBtn:"Restore", setActive:"Set active", activeNow:"✓ Active",
   removeCert:"🗑 Remove", removeCertBody:"Remove certificate \"%s\" from SideBot? Its .p12 and .mobileprovision files are deleted. This cannot be undone.",
   backupNow:"💾 Backup now", noEnabledSources:"No enabled sources — enable one on the Sources tab.",
   soBadBundle:"Bundle ID: letters, digits, dots and dashes only.",
@@ -1084,7 +1084,7 @@ uk: {
   changesNote:"Зміни діють одразу — виходити з застосунку не потрібно.",
   newsStatus:"Збірка %s · додатків: %s · джерел: %s · бекенд %s", newsNone:"Новин від джерел ще немає — новини з repo.json зʼявляться тут.",
   detailTitle:"Деталі", tAppIds:"App IDs", tInfo:"Інфо про додаток", tAppdata:"Бекап даних додатків", tCerts:"Сертифікати",
-  openBtn2:"Відкрити", sendToChat:"Надіслати в чат", restoreBtn:"Відновити", setActive:"Зробити активним", activeNow:"✓ Активний",
+  openBtn2:"Відкрити", sendToChat:"Надіслати в чат", exportBtn:"Експорт", restoreBtn:"Відновити", setActive:"Зробити активним", activeNow:"✓ Активний",
   removeCert:"🗑 Прибрати", removeCertBody:"Прибрати сертифікат «%s» з SideBot? Його файли .p12 і .mobileprovision буде видалено. Скасувати це не можна.",
   backupNow:"💾 Зробити бекап", noEnabledSources:"Немає увімкнених джерел — увімкни одне на вкладці «Джерела».",
   soBadBundle:"Bundle ID: лише літери, цифри, крапки й дефіси.",
@@ -1233,7 +1233,7 @@ ru: {
   changesNote:"Изменения действуют сразу — выходить из приложения не нужно.",
   newsStatus:"Сборка %s · приложений: %s · источников: %s · бэкенд %s", newsNone:"Новостей от источников пока нет — новости из repo.json появятся здесь.",
   detailTitle:"Детали", tAppIds:"App IDs", tInfo:"Инфо о приложении", tAppdata:"Бэкап данных приложений", tCerts:"Сертификаты",
-  openBtn2:"Открыть", sendToChat:"Отправить в чат", restoreBtn:"Восстановить", setActive:"Сделать активным", activeNow:"✓ Активный",
+  openBtn2:"Открыть", sendToChat:"Отправить в чат", exportBtn:"Экспорт", restoreBtn:"Восстановить", setActive:"Сделать активным", activeNow:"✓ Активный",
   removeCert:"🗑 Убрать", removeCertBody:"Убрать сертификат «%s» из SideBot? Его файлы .p12 и .mobileprovision будут удалены. Отменить это нельзя.",
   backupNow:"💾 Сделать бэкап", noEnabledSources:"Нет включённых источников — включи один на вкладке «Источники».",
   soBadBundle:"Bundle ID: только буквы, цифры, точки и дефисы.",
@@ -1382,7 +1382,7 @@ de: {
   changesNote:"Änderungen gelten sofort — die App muss nicht verlassen werden.",
   newsStatus:"Build %s · %s App(s) · %s Quelle(n) · Backend %s", newsNone:"Noch keine News aus deinen Quellen — News aus repo.json erscheinen hier.",
   detailTitle:"Details", tAppIds:"App-IDs", tInfo:"App-Info", tAppdata:"App-Daten-Backup", tCerts:"Zertifikate",
-  openBtn2:"Öffnen", sendToChat:"In den Chat senden", restoreBtn:"Wiederherstellen", setActive:"Aktivieren", activeNow:"✓ Aktiv",
+  openBtn2:"Öffnen", sendToChat:"In den Chat senden", exportBtn:"Exportieren", restoreBtn:"Wiederherstellen", setActive:"Aktivieren", activeNow:"✓ Aktiv",
   removeCert:"🗑 Entfernen", removeCertBody:"Zertifikat „%s“ aus SideBot entfernen? Seine .p12- und .mobileprovision-Dateien werden gelöscht. Das lässt sich nicht rückgängig machen.",
   backupNow:"💾 Jetzt sichern", noEnabledSources:"Keine aktive Quelle — aktiviere eine im Tab Quellen.",
   soBadBundle:"Bundle-ID: nur Buchstaben, Ziffern, Punkte und Bindestriche.",
@@ -2519,7 +2519,7 @@ function renderSearchResults(q, items){
 function showDetail(cmd, text, items){
   var titles = {app_ids:T('tAppIds'), info:T('tInfo'), appdata:T('tAppdata'),
                 certs:T('tCerts'), cert_use:T('tCerts'), cert_remove:T('tCerts')};
-  var screenTitles = {certs:'🔏 '+T('tCerts'), appids:'🆔 '+T('tAppIds'), anisette:'🌐 '+T('advAnisette')};
+  var screenTitles = {certs:'🔏 '+T('tCerts'), appids:'🆔 '+T('tAppIds'), anisette:'🌐 '+T('advAnisette'), pairings:'🔑 '+T('advPairings')};
   el('detailTitle').textContent = titles[cmd.action]
     || (cmd.action==='show' ? (screenTitles[cmd.screen] || cmd.screen || T('detailTitle')) : T('detailTitle'));
   el('detailBody').textContent = (cmd.action === 'certs' || (cmd.action === 'show' && (cmd.screen === 'certs' || cmd.screen === 'anisette'))) ? '' : (text || '');
@@ -2608,6 +2608,16 @@ function showDetail(cmd, text, items){
       b1.className = 'btn ghost rowbtn'; b1.textContent = T('openBtn2');
       b1.addEventListener('click', function(){ send({action:'appdata', bundle: it.bundle}); });
       row.appendChild(b1);
+    }
+    if(it.export_pairing){
+      var bexp = document.createElement('button');
+      bexp.className = 'btn ghost rowbtn'; bexp.textContent = T('exportBtn');
+      bexp.addEventListener('click', function(){
+        var u = '/miniapp-pairing-export?name=' + encodeURIComponent(it.export_pairing);
+        if(typeof sbDownloadFile === 'function'){ sbDownloadFile(u, it.export_pairing); }
+        else { window.open(u, '_blank'); }
+      });
+      row.appendChild(bexp);
     }
     if(it.chat){
       var b2 = document.createElement('button');
