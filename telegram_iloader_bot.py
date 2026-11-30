@@ -10971,6 +10971,8 @@ def _fast_misagent_refresh(bundles, jid=None):
         _out = (_res.stdout or "") + "\n" + (_res.stderr or "")
         print("[FAST_REFRESH] rc=%s out=%s" % (_res.returncode, _out.strip()[-500:]), flush=True)
         if _res.returncode != 0 or "PROFILES_OK" not in _out:
+            if any(k in _out for k in ("49152", "Connection refused", "LocalDevVPN", "timed out")):
+                return None
             return set()
     except Exception as _e:
         print("[FAST_REFRESH] err=%s" % _e, flush=True)
@@ -11074,6 +11076,9 @@ def _miniapp_refresh_all_thread(chat_id, jid):
         _miniapp_job_set(jid, "failed", tr("miniapp_refresh_all_none"))
         return
     _fast_ok = _fast_misagent_refresh([r.get("bundle") for r in _due if r.get("bundle")], jid=jid)
+    if _fast_ok is None:
+        _miniapp_job_set(jid, "failed", _lt("Немає звʼязку з iPhone (LocalDevVPN 10.7.0.1:49152).", "Нет связи с iPhone (LocalDevVPN 10.7.0.1:49152).", "Keine Verbindung zum iPhone (LocalDevVPN 10.7.0.1:49152).", "Cannot reach iPhone (LocalDevVPN 10.7.0.1:49152)."))
+        return
     _ok_n = len(_fast_ok)
     _rem = [r for r in _due if r.get("bundle") not in _fast_ok]
     if not _rem:
@@ -11666,7 +11671,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.201"
+SIDEBOT_VERSION = "2026.11.25.202"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
