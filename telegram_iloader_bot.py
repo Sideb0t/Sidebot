@@ -6185,11 +6185,9 @@ def _pair_via_sidebot_minis(chat_id, api_jid=None, use_cell=None):
     return True
 
 
-def _pair_via_siboot_minis(chat_id, api_jid=None, use_cell=None):
+def _pair_via_siboot_minis(chat_id, api_jid=None):
     """Self-pair this iPhone inside Open Minis 1.16+ without a PC using
-    `siboot connect --plain --terminal --home <tmp>` (minis-bonjour).
-    `use_cell` overrides the saved cellular-pairing preference; None preserves
-    the previous behavior for callers that do not specify a pairing mode."""
+    `siboot connect --plain --terminal --home <tmp>` (minis-bonjour)."""
     _sb_exe = ""
     for _c in (SIBOOT_EXE, os.path.join(BASE_DIR, "siboot"), shutil.which("siboot")):
         if _c and os.path.isfile(_c) and "sideloader" not in os.path.basename(_c).lower():
@@ -6203,8 +6201,7 @@ def _pair_via_siboot_minis(chat_id, api_jid=None, use_cell=None):
     _sc_off = (_names.get("off") or "TurnOffData")
     _sc_on = (_names.get("on") or "TurnOnData")
     _jp = _miniapp_job_get(api_jid) if api_jid else None
-    _do_cell = bool(_ms_get("cell")) if use_cell is None else bool(use_cell)
-    if _do_cell and (_jp is not None or _apple_open):
+    if _ms_get("cell") and (_jp is not None or _apple_open):
         send_message(chat_id, tr("pair_starting_wifi") + "\n📴 Вимикаю мобільні дані — 6-значний код прийде локальним сповіщенням iPhone від Minis.")
         if _jp is not None:
             _jp["toggle"] = "off"
@@ -12072,7 +12069,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 try:
                     _ok_p = _pair_via_sidebot_minis(chat_id, api_jid=_jid, use_cell=False)
                     if not _ok_p:
-                        _ok_p = _pair_via_siboot_minis(chat_id, api_jid=_jid, use_cell=False)
+                        _ok_p = _pair_via_siboot_minis(chat_id, api_jid=_jid)
                     _msg = ("✅ Paired! rp_pairing_file.plist saved." if LOCAL_ONLY else "✅ Paired! Check Telegram.") if _ok_p else "Pairing failed"
                     try:
                         gc.collect()
@@ -12095,7 +12092,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 try:
                     _ok_p = _pair_via_sidebot_minis(chat_id, api_jid=_jid, use_cell=True)
                     if not _ok_p:
-                        _ok_p = _pair_via_siboot_minis(chat_id, api_jid=_jid, use_cell=True)
+                        _ok_p = _pair_via_siboot_minis(chat_id, api_jid=_jid)
                     _msg = ("✅ Cellular Paired! rp_pairing_file.plist saved." if LOCAL_ONLY else "✅ Cellular Paired! Check Telegram.") if _ok_p else "Cellular pairing failed"
                     _miniapp_job_set(_jid, "done" if _ok_p else "error", _msg)
                     if _ok_p:

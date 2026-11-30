@@ -227,6 +227,9 @@ if [ "$BG_FLAG" = "1" ]; then
   _VER="$(grep -o '"[0-9.]*"' "$DIR/version.json" 2>/dev/null | head -n1 | tr -d '"' || echo '?')"
   _VPN="CHECK"
   _PAIR="NO"; ([ -f "$DIR/pairing/rp_pairing_file.plist" ] || ls "$DIR/pairing"/*.remote.plist >/dev/null 2>&1) && _PAIR="OK"
+  if [ "$_PAIR" = "NO" ] && command -v minis-bonjour >/dev/null 2>&1; then
+    (minis-bonjour -n "SideBot" -t _remotepairing-pairable-host._tcp -p 49999 >/dev/null 2>&1 & _MBP=$!; sleep 2; kill "$_MBP" 2>/dev/null || true) &
+  fi
   echo "✅ SideBot v${_VER} started in background (PID ${_PID})"
   if [ "$LOCAL_ONLY" = "1" ]; then
     echo "🌐 SideBot:  http://127.0.0.1:8080/sidebot.html"
