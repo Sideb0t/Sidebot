@@ -7743,6 +7743,11 @@ def install_thread(chat_id, allow_repair=True):
                 _det = _lt("Не підтверджено на пристрої", "Не подтверждено на устройстве", "Auf dem Gerät nicht bestätigt", "Not confirmed on device")
             _tmark("direct done ok=%s" % _ok)
         else:
+            if not _cell_mode:
+                try:
+                    _minis_notify("SideBot", _lt("📲 Встановлення додатка…", "📲 Установка приложения…", "📲 App wird installiert…", "📲 Installing app…"))
+                except Exception:
+                    pass
             _tmark("start install-helper")
             _ok, _det = install_minis_rust(_path, _udid, _bundle)
             _tmark("install-helper done ok=%s" % _ok)
@@ -7755,8 +7760,16 @@ def install_thread(chat_id, allow_repair=True):
                         _MINIAPP_JOBS[_aj]["pct"] = 100
         if _ok:
             send_message(chat_id, "\u2705 " + _det)
+            try:
+                _minis_notify("SideBot", _lt("✅ Встановлення виконано", "✅ Установка выполнена", "✅ Installation abgeschlossen", "✅ Installation complete"))
+            except Exception:
+                pass
         else:
             send_message(chat_id, "\u274c Minis-\u0432\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u043d\u0435 \u0432\u0434\u0430\u043b\u043e\u0441\u044f: " + _det)
+            try:
+                _minis_notify("SideBot", _lt("❌ Встановлення не вдалося", "❌ Установка не удалась", "❌ Installation fehlgeschlagen", "❌ Installation failed"))
+            except Exception:
+                pass
         if _tlog:
             send_message(chat_id, "⏱ Timing:\n" + "\n".join(_tlog))
         return
@@ -11083,6 +11096,11 @@ def _miniapp_refresh_all_thread(chat_id, jid):
     _rem = [r for r in _due if r.get("bundle") not in _fast_ok]
     if not _rem:
         _miniapp_job_set(jid, "done", "⚡ " + (tr("miniapp_refresh_all_done") % (_ok_n, len(_due))))
+        if MINIS_MODE:
+            try:
+                _minis_notify("SideBot", _lt("✅ Оновлення додатків виконано (%d/%d)", "✅ Обновление приложений выполнено (%d/%d)", "✅ App-Aktualisierung abgeschlossen (%d/%d)", "✅ App refresh complete (%d/%d)") % (_ok_n, len(_due)))
+            except Exception:
+                pass
         return
     for _idx, _rec in enumerate(_rem, 1):
         _b = _rec.get("bundle") or ""
@@ -11129,6 +11147,11 @@ def _miniapp_refresh_all_thread(chat_id, jid):
             _ok_n += 1
     _miniapp_job_set(jid, "done",
                      tr("miniapp_refresh_all_done") % (_ok_n, len(_due)))
+    if MINIS_MODE and _ok_n > 0:
+        try:
+            _minis_notify("SideBot", _lt("✅ Оновлення додатків виконано (%d/%d)", "✅ Обновление приложений выполнено (%d/%d)", "✅ App-Aktualisierung abgeschlossen (%d/%d)", "✅ App refresh complete (%d/%d)") % (_ok_n, len(_due)))
+        except Exception:
+            pass
 
 
 # --- Install one Browse app / import an IPA (Minis) --------------------------
@@ -11671,7 +11694,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.202"
+SIDEBOT_VERSION = "2026.11.25.203"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
