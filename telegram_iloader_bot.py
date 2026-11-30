@@ -3294,6 +3294,10 @@ def _L(uk, ru, de, en):
     return {"uk": uk, "ru": ru, "de": de, "en": en}
 
 
+def _lt(uk, ru, de, en):
+    return _L(uk, ru, de, en).get(CUR_LANG, uk)
+
+
 TEXT.update({
     "deps_title": _L("🛠 Залежності бота", "🛠 Зависимости бота", "🛠 Bot-Abhängigkeiten", "🛠 Bot dependencies"),
     "deps_sub": _L("Зовнішні програми, якими керує бот. Кожну можна поставити або оновити звідси — без консолі.",
@@ -6077,13 +6081,13 @@ def _pair_via_sidebot_minis(chat_id, api_jid=None, use_cell=None):
                     _miniapp_job_set(api_jid, "running", _m_up)
         elif "settings connected" in _low and not _sent_conn:
             _sent_conn = True
-            _m_conn = _L("🔗 iPhone підключився — чекаю 6-значний код...", "🔗 iPhone подключился — жду 6-значный код...", "🔗 iPhone verbunden — warte auf 6-stelligen Code...", "🔗 iPhone connected — waiting for 6-digit code...")
+            _m_conn = _lt("🔗 iPhone підключився — чекаю 6-значний код...", "🔗 iPhone подключился — жду 6-значный код...", "🔗 iPhone verbunden — warte auf 6-stelligen Code...", "🔗 iPhone connected — waiting for 6-digit code...")
             send_message(chat_id, _m_conn)
             if api_jid:
                 _miniapp_job_set(api_jid, "running", _m_conn)
         elif "ok paired with" in _low and not _sent_paired:
             _sent_paired = True
-            _m_ok = _L("✅ iPhone спарено! Зберігаю rp_pairing_file.plist...", "✅ iPhone спарен! Сохраняю rp_pairing_file.plist...", "✅ iPhone gekoppelt! Speichere rp_pairing_file.plist...", "✅ iPhone paired! Saving rp_pairing_file.plist...")
+            _m_ok = _lt("✅ iPhone спарено! Зберігаю rp_pairing_file.plist...", "✅ iPhone спарен! Сохраняю rp_pairing_file.plist...", "✅ iPhone gekoppelt! Speichere rp_pairing_file.plist...", "✅ iPhone paired! Saving rp_pairing_file.plist...")
             send_message(chat_id, _m_ok)
             if api_jid:
                 _miniapp_job_set(api_jid, "running", _m_ok)
@@ -7720,13 +7724,13 @@ def install_thread(chat_id, allow_repair=True):
             _tmark("port 49152 %s" % ("OPEN!" if _port_ok else "refused (8s timeout)"))
         if _cell_toggled and not _port_ok:
             _tmark("abort: port 10.7.0.1:49152 unreachable")
-            _det = _L("Порт 10.7.0.1:49152 недоступний (перевір LocalDevVPN)", "Порт 10.7.0.1:49152 недоступен (проверь LocalDevVPN)", "Port 10.7.0.1:49152 nicht erreichbar (LocalDevVPN prüfen)", "Port 10.7.0.1:49152 unreachable (check LocalDevVPN)")
+            _det = _lt("Порт 10.7.0.1:49152 недоступний (перевір LocalDevVPN)", "Порт 10.7.0.1:49152 недоступен (проверь LocalDevVPN)", "Port 10.7.0.1:49152 nicht erreichbar (LocalDevVPN prüfen)", "Port 10.7.0.1:49152 unreachable (check LocalDevVPN)")
         elif (_ms_get("backend") or job.get("miniapp_backend") or "rust") == "direct":
             _tmark("start direct (pymobiledevice3)")
             _ok, _det, _ps, _uv = install_via_lockdown(_path, _udid, _bundle)
             if _uv:
                 _ok = False
-                _det = _L("Не підтверджено на пристрої", "Не подтверждено на устройстве", "Auf dem Gerät nicht bestätigt", "Not confirmed on device")
+                _det = _lt("Не підтверджено на пристрої", "Не подтверждено на устройстве", "Auf dem Gerät nicht bestätigt", "Not confirmed on device")
             _tmark("direct done ok=%s" % _ok)
         else:
             _tmark("start install-helper")
@@ -11652,7 +11656,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.196"
+SIDEBOT_VERSION = "2026.11.25.197"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12565,7 +12569,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 save_profiles(_profs)
                 job["udid"] = _u
                 return {"ok": True, "udid": _u, "text": "✅ UDID: " + _u, "state": _miniapp_state()}
-            return {"ok": False, "fallback": True, "text": _L("Не вдалося знайти UDID (перевір LocalDevVPN і pairing). Відкрий /udid.mobileconfig у Safari або встав UDID вручну.", "Не удалось найти UDID (проверь LocalDevVPN и pairing). Открой /udid.mobileconfig в Safari или вставь UDID вручную.", "UDID nicht gefunden (LocalDevVPN und Pairing prüfen). Öffne /udid.mobileconfig in Safari oder füge die UDID manuell ein.", "Could not detect UDID (check LocalDevVPN and pairing). Open /udid.mobileconfig in Safari or paste UDID manually.")}
+            return {"ok": False, "fallback": True, "text": _lt("Не вдалося знайти UDID (перевір LocalDevVPN і pairing). Відкрий /udid.mobileconfig у Safari або встав UDID вручну.", "Не удалось найти UDID (проверь LocalDevVPN и pairing). Открой /udid.mobileconfig в Safari или вставь UDID вручную.", "UDID nicht gefunden (LocalDevVPN und Pairing prüfen). Öffne /udid.mobileconfig in Safari oder füge die UDID manuell ein.", "Could not detect UDID (check LocalDevVPN and pairing). Open /udid.mobileconfig in Safari or paste UDID manually.")}
         if _action == "set_udid":
             _u = str(cmd.get("udid") or "").strip()
             if not re.fullmatch(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}", _u):
