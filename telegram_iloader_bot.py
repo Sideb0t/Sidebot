@@ -11709,7 +11709,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.204"
+SIDEBOT_VERSION = "2026.11.25.205"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12068,6 +12068,12 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         _rest = _jp.stdout.read() if _jp.stdout else ""
                         globals()["_SIDEBOT_JIT_PROC"] = None
                         _full = ("\n".join(_got) + "\n" + _rest).strip()
+                        if MINIS_MODE:
+                            try:
+                                _j_err = re.sub(r"\s+", " ", _full).strip()[:90] or "jit exited"
+                                _minis_notify("SideBot", _lt("❌ JIT не вдалося: %s", "❌ JIT не удалось: %s", "❌ JIT fehlgeschlagen: %s", "❌ JIT failed: %s") % _j_err)
+                            except Exception:
+                                pass
                         return {"ok": False, "text": _full[-500:] if _full else "jit exited", "raw": _full}
                     try:
                         import select as _sel
@@ -12076,9 +12082,33 @@ def _miniapp_api_dispatch(cmd, chat_id):
                             if _ln:
                                 _got.append(_ln.strip())
                                 if "JIT_ACTIVE" in _ln:
+                                    def _drain_jit(p=_jp):
+                                        try:
+                                            for _ in p.stdout:
+                                                pass
+                                        except Exception:
+                                            pass
+                                    threading.Thread(target=_drain_jit, daemon=True).start()
+                                    if MINIS_MODE:
+                                        try:
+                                            _minis_notify("SideBot", _lt("⚡ JIT увімкнено: %s", "⚡ JIT включён: %s", "⚡ JIT aktiviert: %s", "⚡ JIT enabled: %s") % _bnd)
+                                        except Exception:
+                                            pass
                                     return {"ok": True, "text": f"⚡ JIT активний для {_bnd} ({_ln.strip()})", "raw": "\n".join(_got)}
                     except Exception:
                         time.sleep(0.3)
+                def _drain_jit_t(p=_jp):
+                    try:
+                        for _ in p.stdout:
+                            pass
+                    except Exception:
+                        pass
+                threading.Thread(target=_drain_jit_t, daemon=True).start()
+                if MINIS_MODE:
+                    try:
+                        _minis_notify("SideBot", _lt("⚡ JIT увімкнено: %s", "⚡ JIT включён: %s", "⚡ JIT aktiviert: %s", "⚡ JIT enabled: %s") % _bnd)
+                    except Exception:
+                        pass
                 return {"ok": True, "text": f"⚡ JIT запущено для {_bnd}", "raw": "\n".join(_got)}
 
             if _action == "installed_apps":
