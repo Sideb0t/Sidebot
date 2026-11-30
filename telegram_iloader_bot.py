@@ -11652,7 +11652,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.194"
+SIDEBOT_VERSION = "2026.11.25.195"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12527,18 +12527,20 @@ def _miniapp_api_dispatch(cmd, chat_id):
             _u = _resolve_udid("")
             if _u and not cmd.get("force"):
                 return {"ok": True, "udid": _u, "text": "✅ UDID: " + _u, "state": _miniapp_state()}
-            _why = []
-            try:
-                _devs = _browse_mobdev2(timeout=6)
-                _found = next((d for d in _devs if d.get("udid")), None)
-                if _found:
-                    _u = _found["udid"]
-                else:
-                    _why.append("bonjour: 0 пристроїв" if not _devs else "bonjour: телефон заблокований (UDID приховано)")
-            except Exception as _be:
-                _why.append("bonjour: %s" % str(_be)[:60])
+            _sl = resolve_sideloader()
+            _pair = find_pairing_file()
+            _u = ""
+            if _sl and _pair:
+                try:
+                    _r = subprocess.run([_sl, "udid", "--plain", "--pairing-file", _pair], capture_output=True, text=True, timeout=15)
+                    for _ln in (_r.stdout or "").splitlines():
+                        _ln = _ln.strip()
+                        if re.fullmatch(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}", _ln):
+                            _u = _ln
+                            break
+                except Exception:
+                    pass
             if not _u:
-                # Try reading ProvisionedDevices from any local .mobileprovision
                 for _mp_name in ("SideStore.mobileprovision", "embedded.mobileprovision"):
                     _mp_p = os.path.join(BASE_DIR, _mp_name)
                     if os.path.isfile(_mp_p):
@@ -12562,8 +12564,8 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _p["udid"] = _u
                 save_profiles(_profs)
                 job["udid"] = _u
-                return {"ok": True, "udid": _u, "text": "✅ Знайдено UDID: " + _u, "state": _miniapp_state()}
-            return {"ok": False, "fallback": True, "text": "Не вдалося автовизначити (" + ("; ".join(_why) or "mDNS недоступний") + "). Відкрий /udid.mobileconfig у Safari або встав UDID вручну."}
+                return {"ok": True, "udid": _u, "text": "✅ UDID: " + _u, "state": _miniapp_state()}
+            return {"ok": False, "fallback": True, "text": _L("Не вдалося знайти UDID (перевір LocalDevVPN і pairing). Відкрий /udid.mobileconfig у Safari або встав UDID вручну.", "Не удалось найти UDID (проверь LocalDevVPN и pairing). Открой /udid.mobileconfig в Safari или вставь UDID вручную.", "UDID nicht gefunden (LocalDevVPN und Pairing prüfen). Öffne /udid.mobileconfig in Safari oder füge die UDID manuell ein.", "Could not detect UDID (check LocalDevVPN and pairing). Open /udid.mobileconfig in Safari or paste UDID manually.")}
         if _action == "set_udid":
             _u = str(cmd.get("udid") or "").strip()
             if not re.fullmatch(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}", _u):
@@ -13008,43 +13010,6 @@ def _miniapp_api_dispatch(cmd, chat_id):
             return {"ok": True, "job": _jid, "status": "started",
                     "text": tr("miniapp_api_refresh_started") % _b}
         # --- long: refresh all ---
-        if _action == "detect_udid":
-            _sl = os.path.join(BASE_DIR, "sideloader")
-            _pair = ""
-            for _pc in (
-                os.path.join(BASE_DIR, "pairing", "rp_pairing_file.plist"),
-                os.path.join(os.path.expanduser("~"), ".sideloader", "rp_pairing_file.plist"),
-                os.path.join(os.path.expanduser("~"), ".siboot", "rp_pairing_file.plist"),
-            ):
-                if os.path.isfile(_pc):
-                    _pair = _pc
-                    break
-            if os.path.isfile(_sl) and _pair:
-                try:
-                    if _ms_get("cell"):
-                        _notify_msg = _CELL_NOTIFY_BODY.get(CUR_LANG, _CELL_NOTIFY_BODY["uk"])
-                        if _minis_notify("SideBot", _notify_msg):
-                            time.sleep(2.0)
-                            _we = time.time() + 8.0
-                            while time.time() < _we:
-                                import socket as _sock
-                                _s = _sock.socket(); _s.settimeout(0.4)
-                                _okp = (_s.connect_ex(("10.7.0.1", 49152)) == 0)
-                                _s.close()
-                                if _okp:
-                                    break
-                                time.sleep(0.3)
-                    _r = subprocess.run([_sl, "udid", "--plain", "--pairing-file", _pair], capture_output=True, text=True, timeout=15)
-                    for _ln in (_r.stdout or "").splitlines():
-                        _ln = _ln.strip()
-                        if re.fullmatch(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}", _ln):
-                            return {"ok": True, "udid": _ln}
-                except Exception:
-                    pass
-            _u = _resolve_udid("")
-            if _u:
-                return {"ok": True, "udid": _u}
-            return {"ok": False, "text": "Не вдалося знайти UDID (перевір LocalDevVPN і pairing)."}
         if _action == "refresh_all":
             _ok, _why = _miniapp_cell_gate()
             if not _ok:
