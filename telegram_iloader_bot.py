@@ -11652,7 +11652,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.195"
+SIDEBOT_VERSION = "2026.11.25.196"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -20870,8 +20870,8 @@ def _auto_refresh_once(force=False):
         _auto_log_add(_ms, "Запуск автооновлення (%d дод.)" % len(_apps))
         _ms_save(_ms)
         _jid = _miniapp_job_new("refresh", "🔄 Автооновлення (%d)" % len(_apps))
-        print("[AUTO_REFRESH] spawning _miniapp_refresh_all_worker jid=%s" % _jid, flush=True)
-        threading.Thread(target=_miniapp_refresh_all_worker, args=(_jid, OWNER_ID), daemon=True).start()
+        print("[AUTO_REFRESH] spawning _miniapp_refresh_all_thread jid=%s" % _jid, flush=True)
+        threading.Thread(target=_miniapp_refresh_all_thread, args=(OWNER_ID, _jid), daemon=True).start()
         return "🔄 Запущено автооновлення (%d)" % len(_apps)
         return
     st = load_ai_settings()
