@@ -6910,14 +6910,17 @@ def _ensure_tunnel_ready(wait_secs=12.0):
     def _is_open():
         try:
             _s = _sock.socket()
-            _s.settimeout(0.35)
+            _s.settimeout(0.7)
             _ok = (_s.connect_ex((MINIS_PHONE_HOST, 49152)) == 0)
             _s.close()
             return _ok
         except Exception:
             return False
-    if _is_open():
-        return True
+    for _att in range(3):
+        if _is_open():
+            return True
+        if _att < 2:
+            time.sleep(0.5)
     if MINIS_MODE:
         try:
             _lg = (_ms_get("language") or CUR_LANG or "uk")
@@ -11656,7 +11659,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.197"
+SIDEBOT_VERSION = "2026.11.25.198"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
