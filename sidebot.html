@@ -1499,6 +1499,7 @@ try{
   if(_cl && I18N[_cl]) S.lang = _cl;
 }catch(e){}
 var LANG = (S.lang && I18N[S.lang]) ? S.lang : 'uk';
+function _l4(uk, ru, de, en){ var m={uk:uk,ru:ru,de:de,en:en}; return m[LANG] || uk; }
 function T(k){
   var d = I18N[LANG] || I18N.en;
   var v = (d && d[k] != null) ? d[k] : I18N.en[k];
@@ -1619,7 +1620,7 @@ function handleApiResult(cmd, r){
   if(r.open_url){
     toast(r.text || T('working'));
     if(typeof showTab === 'function') showTab('apps');
-    if(typeof setAppsCard === 'function') setAppsCard(r.text || '📲 Відкрити', 100, null, true, r.open_url);
+    if(typeof setAppsCard === 'function') setAppsCard(r.text || _l4('📲 Відкрити','📲 Открыть','📲 Öffnen','📲 Open'), 100, null, true, r.open_url);
     try{ window.location.href = r.open_url; }catch(e){}
     return;
   }
@@ -1805,9 +1806,9 @@ function showProfEdit(p){
   el('profAppleId').value = p.apple_id || '';
   el('profAppleId').disabled = true;
   el('profPassword').value = '';
-  el('profPassword').placeholder = 'Новий пароль (необовʼязково)';
+  el('profPassword').placeholder = I18N[LANG].profNewPwPh || _l4('Новий пароль (необовʼязково)','Новый пароль (необязательно)','Neues Passwort (optional)','New password (optional)');
   if(el('profUdid')) el('profUdid').value = p.udid || (typeof S !== 'undefined' && S.device_udid) || '';
-  el('profSubmitBtn').textContent = 'Зберегти зміни';
+  el('profSubmitBtn').textContent = I18N[LANG].profSaveBtn || _l4('Зберегти зміни','Сохранить изменения','Änderungen speichern','Save changes');
   el('profLabel').focus();
 }
 function showProfForm(){
@@ -1863,7 +1864,7 @@ function submitProfForm(){
         el('profFormView').classList.add('hidden');
         el('profListView').classList.remove('hidden');
         renderProfileChips(); renderProfileList();
-        toast(r.text || '✅ Профіль оновлено');
+        toast(r.text || I18N[LANG].profUpdated || _l4('✅ Профіль оновлено','✅ Профиль обновлён','✅ Profil aktualisiert','✅ Profile updated'));
       } else { fail((r && r.text) || 'Error'); }
     }).catch(function(){ btn.disabled = false; fail(T('noConnection')); });
     return;
@@ -1890,20 +1891,20 @@ if(el('profLogoutBtn')){
   el('profLogoutBtn').addEventListener('click', function(){
     var b = el('profLogoutBtn');
     if(!lgArm){
-      lgArm = true; b.textContent = 'Підтвердити вихід з акаунту?';
-      lgTimer = setTimeout(function(){ lgArm = false; b.textContent = '🚪 Вийти з акаунту'; }, 3000);
+      lgArm = true; b.textContent = _l4('Підтвердити вихід з акаунту?','Подтвердить выход из аккаунта?','Abmelden bestätigen?','Confirm sign out?');
+      lgTimer = setTimeout(function(){ lgArm = false; b.textContent = _l4('🚪 Вийти з акаунту','🚪 Выйти из аккаунта','🚪 Abmelden','🚪 Sign out'); }, 3000);
       return;
     }
-    clearTimeout(lgTimer); b.disabled = true; b.textContent = '⏳ Вихід...';
+    clearTimeout(lgTimer); b.disabled = true; b.textContent = _l4('⏳ Вихід...','⏳ Выход...','⏳ Abmelden...','⏳ Signing out...');
     apiCmd({action:'logout_profile'}, 15000).then(function(r){
-      b.disabled = false; lgArm = false; b.textContent = '🚪 Вийти з акаунту';
+      b.disabled = false; lgArm = false; b.textContent = _l4('🚪 Вийти з акаунту','🚪 Выйти из аккаунта','🚪 Abmelden','🚪 Sign out');
       if(r && r.ok){
         if(r.state) applyState(r.state);
         if(r.profiles) S.profiles = r.profiles;
         renderProfileChips(); renderProfileList();
-        toast(r.text || '🚪 Вийшли з акаунту');
+        toast(r.text || _l4('🚪 Вийшли з акаунту','🚪 Вышли из аккаунта','🚪 Abgemeldet','🚪 Signed out'));
       }
-    }).catch(function(){ b.disabled = false; lgArm = false; b.textContent = '🚪 Вийти з акаунту'; });
+    }).catch(function(){ b.disabled = false; lgArm = false; b.textContent = _l4('🚪 Вийти з акаунту','🚪 Выйти из аккаунта','🚪 Abmelden','🚪 Sign out'); });
   });
 }
 el('profBackBtn').addEventListener('click', function(){
@@ -2563,7 +2564,7 @@ function showDetail(cmd, text, items){
       btns.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
       function dlCert(kind, fallbackName){
         var url = '/miniapp-cert-export?cid=' + encodeURIComponent(it.cid) + '&kind=' + encodeURIComponent(kind) + '&t=' + encodeURIComponent(T_TOKEN || '');
-        sbDownloadFile(url, fallbackName, null, 'Файл ще не створено — зʼявиться після першого підпису');
+        sbDownloadFile(url, fallbackName, null, _l4('Файл ще не створено — зʼявиться після першого підпису','Файл ещё не создан — появится после первой подписи','Datei noch nicht erstellt — erscheint nach der ersten Signatur','File not created yet — appears after first signing'));
       }
       var ce = document.createElement('button');
       ce.className = 'btn ghost';
@@ -3491,7 +3492,7 @@ function renderSettings(){
   if(el('ntfyTestBtn')){
     el('ntfyTestBtn').addEventListener('click', function(){
       var v = (el('ntfyIn').value || '').trim();
-      if(!v){ showToast('Вкажи топік ntfy'); return; }
+      if(!v){ showToast(_l4('Вкажи топік ntfy','Укажи топик ntfy','ntfy-Topic angeben','Enter ntfy topic')); return; }
       S.ntfy_topic = v;
       apiCmd({action:'set_ntfy', topic: v}, 10000).then(function(){
         return apiCmd({action:'test_ntfy'}, 10000);
@@ -3757,8 +3758,8 @@ el('resetBtn').addEventListener('click', function(){
     function next(){
       if(idx >= files.length){
         buBtn.disabled = false;
-        buBtn.textContent = '📦 Оновити бота (.tar.gz без ліміту)';
-        toast('✅ Оновлено (' + files.length + ' файл., всього ' + totalFiles + '). Перезапуск...', false);
+        buBtn.textContent = _l4('📦 Оновити бота (.tar.gz без ліміту)','📦 Обновить бота (.tar.gz без лимита)','📦 Bot aktualisieren (.tar.gz unbegrenzt)','📦 Update bot (.tar.gz unlimited)');
+        toast(_l4('✅ Оновлено (' + files.length + ' файл., всього ' + totalFiles + '). Перезапуск...','✅ Обновлено (' + files.length + ' файл., всего ' + totalFiles + '). Перезапуск...','✅ Aktualisiert (' + files.length + ' Dat., gesamt ' + totalFiles + '). Neustart...','✅ Updated (' + files.length + ' files, total ' + totalFiles + '). Restarting...'), false);
         setTimeout(function(){ try{ location.reload(); }catch(e){} }, 2500);
         return;
       }
@@ -3785,19 +3786,19 @@ el('resetBtn').addEventListener('click', function(){
             next();
           }else{
             buBtn.disabled = false;
-            buBtn.textContent = '📦 Оновити бота (.tar.gz без ліміту)';
-            toast('❌ ' + f.name + ': ' + (r.error || 'Помилка оновлення'), true);
+            buBtn.textContent = _l4('📦 Оновити бота (.tar.gz без ліміту)','📦 Обновить бота (.tar.gz без лимита)','📦 Bot aktualisieren (.tar.gz unbegrenzt)','📦 Update bot (.tar.gz unlimited)');
+            toast('❌ ' + f.name + ': ' + (r.error || _l4('Помилка оновлення','Ошибка обновления','Update-Fehler','Update error')), true);
           }
         }catch(e){
           buBtn.disabled = false;
-          buBtn.textContent = '📦 Оновити бота (.tar.gz без ліміту)';
-          toast('❌ Помилка відповіді сервера', true);
+          buBtn.textContent = _l4('📦 Оновити бота (.tar.gz без ліміту)','📦 Обновить бота (.tar.gz без лимита)','📦 Bot aktualisieren (.tar.gz unbegrenzt)','📦 Update bot (.tar.gz unlimited)');
+          toast(_l4('❌ Помилка відповіді сервера','❌ Ошибка ответа сервера','❌ Serverantwort-Fehler','❌ Server response error'), true);
         }
       };
       xhr.onerror = function(){
         buBtn.disabled = false;
-        buBtn.textContent = '📦 Оновити бота (.tar.gz без ліміту)';
-        toast('❌ Помилка завантаження', true);
+        buBtn.textContent = _l4('📦 Оновити бота (.tar.gz без ліміту)','📦 Обновить бота (.tar.gz без лимита)','📦 Bot aktualisieren (.tar.gz unbegrenzt)','📦 Update bot (.tar.gz unlimited)');
+        toast(_l4('❌ Помилка завантаження','❌ Ошибка загрузки','❌ Upload-Fehler','❌ Upload error'), true);
       };
       xhr.send(fd);
     }
@@ -4397,22 +4398,22 @@ if(!S.loaded){ refreshState(); }
         runApplyGhUpdate(updPillEl, window._ghAvail);
         return;
       }
-      updPillEl.textContent = 'Перевіряю оновлення...';
+      updPillEl.textContent = _l4('Перевіряю оновлення...','Проверяю обновления...','Suche nach Updates...','Checking for updates...');
       apiCmd({action:'check_update'}, 10000).then(function(r){
         if(r && r.ok && r.has_update){
           _ghAvail = r;
           showGhBanner(r);
-          toast('🆕 Доступне оновлення ' + (r.remote_version || ''), false);
+          toast(_l4('🆕 Доступне оновлення ','🆕 Доступно обновление ','🆕 Update verfügbar ','🆕 Update available ') + (r.remote_version || ''), false);
         } else if(r && r.ok){
-          updPillEl.textContent = '✅ Остання версія (' + (r.local_version || '') + ')';
+          updPillEl.textContent = _l4('✅ Остання версія (','✅ Последняя версия (','✅ Aktuelle Version (','✅ Latest version (') + (r.local_version || '') + ')';
           setTimeout(function(){ if(typeof renderApps === 'function') renderApps(); }, 2500);
         } else {
           if(typeof renderApps === 'function') renderApps();
-          toast('❌ ' + ((r && r.text) || 'Помилка перевірки'), true);
+          toast('❌ ' + ((r && r.text) || _l4('Помилка перевірки','Ошибка проверки','Prüffehler','Check error')), true);
         }
       }).catch(function(){
         if(typeof renderApps === 'function') renderApps();
-        toast('❌ Помилка мережі', true);
+        toast(_l4('❌ Помилка мережі','❌ Ошибка сети','❌ Netzwerkfehler','❌ Network error'), true);
       });
     });
   }
@@ -4421,7 +4422,7 @@ if(!S.loaded){ refreshState(); }
       apiCmd({action:'check_update'}, 8000).then(function(r){
         if(r && r.ok && r.has_update){
           _ghAvail = r;
-          if(ghBtn) ghBtn.textContent = '⬆️ Оновити до ' + (r.remote_version || 'нової');
+          if(ghBtn) ghBtn.textContent = _l4('⬆️ Оновити до ','⬆️ Обновить до ','⬆️ Aktualisieren auf ','⬆️ Update to ') + (r.remote_version || _l4('нової','новой','neu','new'));
           showGhBanner(r);
         }
       }).catch(function(){});
@@ -4437,25 +4438,25 @@ if(!S.loaded){ refreshState(); }
         return;
       }
       ghBtn.disabled = true;
-      ghBtn.textContent = '⏳ Перевіряю...';
+      ghBtn.textContent = _l4('⏳ Перевіряю...','⏳ Проверяю...','⏳ Prüfe...','⏳ Checking...');
       apiCmd({action:'check_update'}, 10000).then(function(r){
         ghBtn.disabled = false;
         if(r && r.ok && r.has_update){
           _ghAvail = r;
-          ghBtn.textContent = '⬆️ Оновити до ' + (r.remote_version || 'нової');
+          ghBtn.textContent = _l4('⬆️ Оновити до ','⬆️ Обновить до ','⬆️ Aktualisieren auf ','⬆️ Update to ') + (r.remote_version || _l4('нової','новой','neu','new'));
           showGhBanner(r);
-          toast('🆕 Доступне оновлення ' + (r.remote_version || ''), false);
+          toast(_l4('🆕 Доступне оновлення ','🆕 Доступно обновление ','🆕 Update verfügbar ','🆕 Update available ') + (r.remote_version || ''), false);
         }else if(r && r.ok){
-          ghBtn.textContent = '✅ Остання версія (' + (r.local_version || '') + ')';
-          setTimeout(function(){ ghBtn.textContent = '🔄 Перевірити оновлення (GitHub)'; }, 3000);
+          ghBtn.textContent = _l4('✅ Остання версія (','✅ Последняя версия (','✅ Aktuelle Version (','✅ Latest version (') + (r.local_version || '') + ')';
+          setTimeout(function(){ ghBtn.textContent = _l4('🔄 Перевірити оновлення (GitHub)','🔄 Проверить обновления (GitHub)','🔄 Nach Updates suchen (GitHub)','🔄 Check for updates (GitHub)'); }, 3000);
         }else{
-          ghBtn.textContent = '🔄 Перевірити оновлення (GitHub)';
-          toast('❌ ' + ((r && r.text) || 'Помилка перевірки'), true);
+          ghBtn.textContent = _l4('🔄 Перевірити оновлення (GitHub)','🔄 Проверить обновления (GitHub)','🔄 Nach Updates suchen (GitHub)','🔄 Check for updates (GitHub)');
+          toast('❌ ' + ((r && r.text) || _l4('Помилка перевірки','Ошибка проверки','Prüffehler','Check error')), true);
         }
       }).catch(function(){
         ghBtn.disabled = false;
-        ghBtn.textContent = '🔄 Перевірити оновлення (GitHub)';
-        toast('❌ Помилка мережі', true);
+        ghBtn.textContent = _l4('🔄 Перевірити оновлення (GitHub)','🔄 Проверить обновления (GitHub)','🔄 Nach Updates suchen (GitHub)','🔄 Check for updates (GitHub)');
+        toast(_l4('❌ Помилка мережі','❌ Ошибка сети','❌ Netzwerkfehler','❌ Network error'), true);
       });
     });
   }
@@ -4653,10 +4654,10 @@ if(!S.loaded){ refreshState(); }
         + '<option value="__custom__">✏️ Custom Anisette URL...</option>'
         + '</select>'
         + '<input id="obAnisetteCustom" type="url" placeholder="https://ani.example.com" class="hidden" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:#fff;font-size:13px;box-sizing:border-box">'
-        + '<label style="font-size:12px;opacity:.7;margin-top:4px">UDID пристрою (для підпису під цей iPhone)</label>'
+        + '<label style="font-size:12px;opacity:.7;margin-top:4px">' + _l4('UDID пристрою (для підпису під цей iPhone)','UDID устройства (для подписи под этот iPhone)','Geräte-UDID (zum Signieren für dieses iPhone)','Device UDID (for signing on this iPhone)') + '</label>'
         + '<div style="display:flex;gap:6px"><input id="obDeviceUdid" type="text" value="' + ((typeof S !== 'undefined' && S.device_udid) ? S.device_udid : '') + '" placeholder="00008140-..." style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:#fff;font-size:12px;box-sizing:border-box">'
         + '<button id="obSaveUdidBtn" type="button" class="ob-btn sec" style="width:auto;padding:10px;font-size:13px">💾</button>'
-        + '<button id="obDetectUdidBtn" type="button" class="ob-btn sec" style="width:auto;padding:10px 12px;font-size:12px;white-space:nowrap">📱 Отримати</button></div>'
+        + '<button id="obDetectUdidBtn" type="button" class="ob-btn sec" style="width:auto;padding:10px 12px;font-size:12px;white-space:nowrap">' + _l4('📱 Отримати','📱 Получить','📱 Erkennen','📱 Detect') + '</button></div>'
         + '<div id="obAppleErr" class="hidden" style="color:#ff453a;font-size:13px"></div>'
         + '</div>';
       var aniSel = body.querySelector('#obAnisette');
@@ -4680,9 +4681,9 @@ if(!S.loaded){ refreshState(); }
             saveUdidBtn.disabled = false;
             if(r && r.ok){
               if(typeof S !== 'undefined') S.device_udid = v;
-              if(errEl){ errEl.style.color = '#30d158'; errEl.textContent = r.text || '✅ UDID збережено'; errEl.classList.remove('hidden'); }
+              if(errEl){ errEl.style.color = '#30d158'; errEl.textContent = r.text || _l4('✅ UDID збережено','✅ UDID сохранён','✅ UDID gespeichert','✅ UDID saved'); errEl.classList.remove('hidden'); }
             } else if(errEl){
-              errEl.style.color = '#ff453a'; errEl.textContent = (r && r.text) || 'Помилка формату UDID'; errEl.classList.remove('hidden');
+              errEl.style.color = '#ff453a'; errEl.textContent = (r && r.text) || _l4('Помилка формату UDID','Ошибка формата UDID','UDID-Formatfehler','Invalid UDID format'); errEl.classList.remove('hidden');
             }
           }).catch(function(){ saveUdidBtn.disabled = false; });
         });
@@ -4692,9 +4693,9 @@ if(!S.loaded){ refreshState(); }
         detUdidBtn.addEventListener('click', function(){
           var errEl = document.getElementById('obAppleErr');
           detUdidBtn.disabled = true; detUdidBtn.textContent = '⏳...';
-          if(errEl){ errEl.style.color = '#8e8e93'; errEl.textContent = '⏳ Шукаю UDID (pymobiledevice3 / профіль)...'; errEl.classList.remove('hidden'); }
+          if(errEl){ errEl.style.color = '#8e8e93'; errEl.textContent = _l4('⏳ Шукаю UDID (pymobiledevice3 / профіль)...','⏳ Ищу UDID (pymobiledevice3 / профиль)...','⏳ Suche UDID...','⏳ Detecting UDID...'); errEl.classList.remove('hidden'); }
           apiCmd({action:'detect_udid', force:true}, 15000).then(function(r){
-            detUdidBtn.disabled = false; detUdidBtn.textContent = '📱 Отримати';
+            detUdidBtn.disabled = false; detUdidBtn.textContent = _l4('📱 Отримати','📱 Получить','📱 Erkennen','📱 Detect');
             if(r && r.ok && r.udid){
               var inp = document.getElementById('obDeviceUdid');
               if(inp) inp.value = r.udid;
@@ -4703,16 +4704,16 @@ if(!S.loaded){ refreshState(); }
             } else {
               if(errEl){
                 errEl.style.color = '#ff9f0a';
-                errEl.innerHTML = (r && r.text ? r.text : 'Не знайдено автоматично.')
-                  + '<div style="margin-top:6px"><a href="https://udid.tech" target="_blank" style="color:#0a84ff;font-weight:700;text-decoration:underline">📱 Дізнатися UDID на udid.tech</a></div>';
+                errEl.innerHTML = (r && r.text ? r.text : _l4('Не знайдено автоматично.','Не найдено автоматически.','Nicht automatisch gefunden.','Not detected automatically.'))
+                  + '<div style="margin-top:6px"><a href="https://udid.tech" target="_blank" style="color:#0a84ff;font-weight:700;text-decoration:underline">' + _l4('📱 Дізнатися UDID на udid.tech','📱 Узнать UDID на udid.tech','📱 UDID auf udid.tech abrufen','📱 Get UDID on udid.tech') + '</a></div>';
                 errEl.classList.remove('hidden');
               }
             }
           }).catch(function(e){
-            detUdidBtn.disabled = false; detUdidBtn.textContent = '📱 Отримати';
+            detUdidBtn.disabled = false; detUdidBtn.textContent = _l4('📱 Отримати','📱 Получить','📱 Erkennen','📱 Detect');
             if(errEl){
               errEl.style.color = '#ff9f0a';
-              errEl.innerHTML = 'Таймаут пошуку. <a href="https://udid.tech" target="_blank" style="color:#0a84ff;font-weight:700;text-decoration:underline">📱 Дізнатися UDID на udid.tech</a>';
+              errEl.innerHTML = _l4('Таймаут пошуку. ','Таймаут поиска. ','Zeitüberschreitung. ','Detection timeout. ') + '<a href="https://udid.tech" target="_blank" style="color:#0a84ff;font-weight:700;text-decoration:underline">' + _l4('📱 Дізнатися UDID на udid.tech','📱 Узнать UDID на udid.tech','📱 UDID auf udid.tech abrufen','📱 Get UDID on udid.tech') + '</a>';
               errEl.classList.remove('hidden');
             }
           });
@@ -4745,7 +4746,7 @@ if(!S.loaded){ refreshState(); }
           if(r && r.ok && r.job){
             var jid = r.job;
             var lastPrompt = '';
-            errEl.style.color = '#8e8e93'; errEl.textContent = '⏳ Підключення до Apple...'; errEl.classList.remove('hidden');
+            errEl.style.color = '#8e8e93'; errEl.textContent = _l4('⏳ Підключення до Apple...','⏳ Подключение к Apple...','⏳ Verbindung zu Apple...','⏳ Connecting to Apple...'); errEl.classList.remove('hidden');
             var iv = null;
             function pollLogin(){
               apiPost('miniapp-api/status', {token: apiToken(), job: jid}, 15000).then(function(st){
@@ -4758,12 +4759,12 @@ if(!S.loaded){ refreshState(); }
                     chHtml += '<button class="ob-btn sec ob-2fa-ch" data-v="'+c.value+'" style="padding:10px;font-size:13px">'+c.label+'</button>';
                   });
                   chHtml += '</div>';
-                  errEl.style.color = '#fff'; errEl.innerHTML = (st.text || 'Обери спосіб 2FA:') + chHtml;
+                  errEl.style.color = '#fff'; errEl.innerHTML = (st.text || _l4('Обери спосіб 2FA:','Выбери способ 2FA:','2FA-Methode wählen:','Choose 2FA method:')) + chHtml;
                   errEl.querySelectorAll('.ob-2fa-ch').forEach(function(cb){
                     cb.onclick = function(){
                       var v = cb.getAttribute('data-v');
                       lastPrompt = '';
-                      errEl.style.color = '#8e8e93'; errEl.textContent = '⏳ Надсилаю вибір 2FA...';
+                      errEl.style.color = '#8e8e93'; errEl.textContent = _l4('⏳ Надсилаю вибір 2FA...','⏳ Отправляю выбор 2FA...','⏳ Sende 2FA-Auswahl...','⏳ Sending 2FA choice...');
                       apiPost('miniapp-api/2fa-choice', {token: apiToken(), job: jid, choice: v}, 15000);
                     };
                   });
@@ -4773,18 +4774,18 @@ if(!S.loaded){ refreshState(); }
                   if(lastPrompt === 'need_revoke') return;
                   lastPrompt = 'need_revoke';
                   errEl.style.color = '#fff';
-                  errEl.innerHTML = '<div style="margin-bottom:8px;white-space:pre-wrap;font-size:13px">'+(st.text || '⚠️ На цьому Apple ID вже є активний сертифікат. Відкликати його, щоб створити новий?')+'</div>'
+                  errEl.innerHTML = '<div style="margin-bottom:8px;white-space:pre-wrap;font-size:13px">'+(st.text || _l4('⚠️ На цьому Apple ID вже є активний сертифікат. Відкликати його, щоб створити новий?','⚠️ На этом Apple ID уже есть активный сертификат. Отозвать его, чтобы создать новый?','⚠️ Auf dieser Apple-ID gibt es bereits ein aktives Zertifikat. Widerrufen, um ein neues zu erstellen?','⚠️ This Apple ID already has an active certificate. Revoke it to create a new one?'))+'</div>'
                     + '<div style="display:flex;gap:8px">'
-                    + '<button id="obRevokeSend" class="ob-btn" style="flex:1;padding:10px;font-size:13px">🔄 Відкликати (Revoke)</button>'
-                    + '<button id="obRevokeCancel" class="ob-btn sec" style="padding:10px;font-size:13px">Скасувати</button></div>';
+                    + '<button id="obRevokeSend" class="ob-btn" style="flex:1;padding:10px;font-size:13px">' + _l4('🔄 Відкликати (Revoke)','🔄 Отозвать (Revoke)','🔄 Widerrufen (Revoke)','🔄 Revoke') + '</button>'
+                    + '<button id="obRevokeCancel" class="ob-btn sec" style="padding:10px;font-size:13px">' + _l4('Скасувати','Отмена','Abbrechen','Cancel') + '</button></div>';
                   errEl.querySelector('#obRevokeSend').onclick = function(){
                     lastPrompt = '';
-                    errEl.style.color = '#8e8e93'; errEl.textContent = '⏳ Відкликаю сертифікат...';
+                    errEl.style.color = '#8e8e93'; errEl.textContent = _l4('⏳ Відкликаю сертифікат...','⏳ Отзываю сертификат...','⏳ Widerrufe Zertifikat...','⏳ Revoking certificate...');
                     apiPost('miniapp-api/revoke', {token: apiToken(), job: jid, choice: '1'}, 15000);
                   };
                   errEl.querySelector('#obRevokeCancel').onclick = function(){
                     lastPrompt = '';
-                    errEl.style.color = '#8e8e93'; errEl.textContent = '⏳ Скасовую...';
+                    errEl.style.color = '#8e8e93'; errEl.textContent = _l4('⏳ Скасовую...','⏳ Отменяю...','⏳ Breche ab...','⏳ Canceling...');
                     apiPost('miniapp-api/revoke', {token: apiToken(), job: jid, choice: '0'}, 15000);
                   };
                   return;
@@ -4793,14 +4794,14 @@ if(!S.loaded){ refreshState(); }
                   if(lastPrompt === 'need_2fa') return;
                   lastPrompt = 'need_2fa';
                   errEl.style.color = '#fff';
-                  errEl.innerHTML = '<div style="margin-bottom:6px">'+(st.text || 'Введи 6-значний код 2FA:')+'</div>'
+                  errEl.innerHTML = '<div style="margin-bottom:6px">'+(st.text || _l4('Введи 6-значний код 2FA:','Введи 6-значный код 2FA:','6-stelligen 2FA-Code eingeben:','Enter 6-digit 2FA code:'))+'</div>'
                     + '<div style="display:flex;gap:6px"><input id="ob2faCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#000;color:#fff;font-size:16px;text-align:center">'
                     + '<button id="ob2faSend" class="ob-btn" style="width:auto;padding:10px 14px;font-size:14px">OK</button></div>';
                   errEl.querySelector('#ob2faSend').onclick = function(){
                     var c = (errEl.querySelector('#ob2faCode').value || '').trim();
                     if(!c) return;
                     lastPrompt = '';
-                    errEl.style.color = '#8e8e93'; errEl.textContent = '⏳ Перевіряю код...';
+                    errEl.style.color = '#8e8e93'; errEl.textContent = _l4('⏳ Перевіряю код...','⏳ Проверяю код...','⏳ Prüfe Code...','⏳ Verifying code...');
                     apiPost('miniapp-api/2fa', {token: apiToken(), job: jid, code: c}, 15000).then(function(r2){
                       if(r2 && !r2.ok) showErr(r2.text || '2FA error');
                     }).catch(function(){});

@@ -6077,13 +6077,13 @@ def _pair_via_sidebot_minis(chat_id, api_jid=None, use_cell=None):
                     _miniapp_job_set(api_jid, "running", _m_up)
         elif "settings connected" in _low and not _sent_conn:
             _sent_conn = True
-            _m_conn = "🔗 iPhone підключився — чекаю 6-значний код..."
+            _m_conn = _L("🔗 iPhone підключився — чекаю 6-значний код...", "🔗 iPhone подключился — жду 6-значный код...", "🔗 iPhone verbunden — warte auf 6-stelligen Code...", "🔗 iPhone connected — waiting for 6-digit code...")
             send_message(chat_id, _m_conn)
             if api_jid:
                 _miniapp_job_set(api_jid, "running", _m_conn)
         elif "ok paired with" in _low and not _sent_paired:
             _sent_paired = True
-            _m_ok = "✅ iPhone спарено! Зберігаю rp_pairing_file.plist..."
+            _m_ok = _L("✅ iPhone спарено! Зберігаю rp_pairing_file.plist...", "✅ iPhone спарен! Сохраняю rp_pairing_file.plist...", "✅ iPhone gekoppelt! Speichere rp_pairing_file.plist...", "✅ iPhone paired! Saving rp_pairing_file.plist...")
             send_message(chat_id, _m_ok)
             if api_jid:
                 _miniapp_job_set(api_jid, "running", _m_ok)
@@ -7720,13 +7720,13 @@ def install_thread(chat_id, allow_repair=True):
             _tmark("port 49152 %s" % ("OPEN!" if _port_ok else "refused (8s timeout)"))
         if _cell_toggled and not _port_ok:
             _tmark("abort: port 10.7.0.1:49152 unreachable")
-            _det = "Порт 10.7.0.1:49152 недоступний (перевір LocalDevVPN)"
+            _det = _L("Порт 10.7.0.1:49152 недоступний (перевір LocalDevVPN)", "Порт 10.7.0.1:49152 недоступен (проверь LocalDevVPN)", "Port 10.7.0.1:49152 nicht erreichbar (LocalDevVPN prüfen)", "Port 10.7.0.1:49152 unreachable (check LocalDevVPN)")
         elif (_ms_get("backend") or job.get("miniapp_backend") or "rust") == "direct":
             _tmark("start direct (pymobiledevice3)")
             _ok, _det, _ps, _uv = install_via_lockdown(_path, _udid, _bundle)
             if _uv:
                 _ok = False
-                _det = "Не підтверджено на пристрої"
+                _det = _L("Не підтверджено на пристрої", "Не подтверждено на устройстве", "Auf dem Gerät nicht bestätigt", "Not confirmed on device")
             _tmark("direct done ok=%s" % _ok)
         else:
             _tmark("start install-helper")
@@ -11652,7 +11652,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.193"
+SIDEBOT_VERSION = "2026.11.25.194"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
