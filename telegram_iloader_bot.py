@@ -7767,7 +7767,11 @@ def install_thread(chat_id, allow_repair=True):
         else:
             send_message(chat_id, "\u274c Minis-\u0432\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u043d\u0435 \u0432\u0434\u0430\u043b\u043e\u0441\u044f: " + _det)
             try:
-                _minis_notify("SideBot", _lt("❌ Встановлення не вдалося", "❌ Установка не удалась", "❌ Installation fehlgeschlagen", "❌ Installation failed"))
+                _err_s = re.sub(r"\s+", " ", str(_det or "")).strip()[:90]
+                _fail_m = _lt("❌ Встановлення не вдалося", "❌ Установка не удалась", "❌ Installation fehlgeschlagen", "❌ Installation failed")
+                if _err_s:
+                    _fail_m += ": " + _err_s
+                _minis_notify("SideBot", _fail_m)
             except Exception:
                 pass
         if _tlog:
@@ -11090,7 +11094,13 @@ def _miniapp_refresh_all_thread(chat_id, jid):
         return
     _fast_ok = _fast_misagent_refresh([r.get("bundle") for r in _due if r.get("bundle")], jid=jid)
     if _fast_ok is None:
-        _miniapp_job_set(jid, "failed", _lt("Немає звʼязку з iPhone (LocalDevVPN 10.7.0.1:49152).", "Нет связи с iPhone (LocalDevVPN 10.7.0.1:49152).", "Keine Verbindung zum iPhone (LocalDevVPN 10.7.0.1:49152).", "Cannot reach iPhone (LocalDevVPN 10.7.0.1:49152)."))
+        _msg_tun = _lt("Немає звʼязку з iPhone (LocalDevVPN 10.7.0.1:49152)", "Нет связи с iPhone (LocalDevVPN 10.7.0.1:49152)", "Keine Verbindung zum iPhone (LocalDevVPN 10.7.0.1:49152)", "Cannot reach iPhone (LocalDevVPN 10.7.0.1:49152)")
+        _miniapp_job_set(jid, "failed", _msg_tun)
+        if MINIS_MODE:
+            try:
+                _minis_notify("SideBot", _lt("❌ Оновлення не вдалося: %s", "❌ Обновление не удалось: %s", "❌ Aktualisierung fehlgeschlagen: %s", "❌ Refresh failed: %s") % _msg_tun)
+            except Exception:
+                pass
         return
     _ok_n = len(_fast_ok)
     _rem = [r for r in _due if r.get("bundle") not in _fast_ok]
@@ -11147,9 +11157,14 @@ def _miniapp_refresh_all_thread(chat_id, jid):
             _ok_n += 1
     _miniapp_job_set(jid, "done",
                      tr("miniapp_refresh_all_done") % (_ok_n, len(_due)))
-    if MINIS_MODE and _ok_n > 0:
+    if MINIS_MODE:
         try:
-            _minis_notify("SideBot", _lt("✅ Оновлення додатків виконано (%d/%d)", "✅ Обновление приложений выполнено (%d/%d)", "✅ App-Aktualisierung abgeschlossen (%d/%d)", "✅ App refresh complete (%d/%d)") % (_ok_n, len(_due)))
+            if _ok_n > 0:
+                _minis_notify("SideBot", _lt("✅ Оновлення додатків виконано (%d/%d)", "✅ Обновление приложений выполнено (%d/%d)", "✅ App-Aktualisierung abgeschlossen (%d/%d)", "✅ App refresh complete (%d/%d)") % (_ok_n, len(_due)))
+            else:
+                _job_err = ((_miniapp_job_get(jid) or {}).get("install_err") or (_miniapp_job_get(jid) or {}).get("msg") or "").strip()
+                _job_err = re.sub(r"\s+", " ", _job_err)[:90] or _lt("перевір LocalDevVPN / Apple ID", "проверь LocalDevVPN / Apple ID", "LocalDevVPN / Apple ID prüfen", "check LocalDevVPN / Apple ID")
+                _minis_notify("SideBot", _lt("❌ Оновлення не вдалося: %s", "❌ Обновление не удалось: %s", "❌ Aktualisierung fehlgeschlagen: %s", "❌ Refresh failed: %s") % _job_err)
         except Exception:
             pass
 
@@ -11694,7 +11709,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.203"
+SIDEBOT_VERSION = "2026.11.25.204"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
