@@ -11659,7 +11659,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.198"
+SIDEBOT_VERSION = "2026.11.25.199"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12537,16 +12537,25 @@ def _miniapp_api_dispatch(cmd, chat_id):
             _sl = resolve_sideloader()
             _pair = find_pairing_file()
             _u = ""
-            if _sl and _pair:
+            _diag = ""
+            if not _pair:
+                _diag = _lt("немає файлу парування", "нет файла спаривания", "keine Pairing-Datei", "no pairing file")
+            elif not _sl:
+                _diag = "sideloader missing"
+            else:
                 try:
+                    _ensure_tunnel_ready(wait_secs=6.0)
                     _r = subprocess.run([_sl, "udid", "--plain", "--pairing-file", _pair], capture_output=True, text=True, timeout=15)
                     for _ln in (_r.stdout or "").splitlines():
                         _ln = _ln.strip()
                         if re.fullmatch(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}", _ln):
                             _u = _ln
                             break
-                except Exception:
-                    pass
+                    if not _u:
+                        _raw = ((_r.stderr or "") + "\n" + (_r.stdout or "")).strip().splitlines()
+                        _diag = (_raw[-1][:110] if _raw else ("rc=%s" % _r.returncode))
+                except Exception as _ue:
+                    _diag = str(_ue)[:110]
             if not _u:
                 for _mp_name in ("SideStore.mobileprovision", "embedded.mobileprovision"):
                     _mp_p = os.path.join(BASE_DIR, _mp_name)
@@ -12572,7 +12581,13 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 save_profiles(_profs)
                 job["udid"] = _u
                 return {"ok": True, "udid": _u, "text": "✅ UDID: " + _u, "state": _miniapp_state()}
-            return {"ok": False, "fallback": True, "text": _lt("Не вдалося знайти UDID (перевір LocalDevVPN і pairing). Відкрий /udid.mobileconfig у Safari або встав UDID вручну.", "Не удалось найти UDID (проверь LocalDevVPN и pairing). Открой /udid.mobileconfig в Safari или вставь UDID вручную.", "UDID nicht gefunden (LocalDevVPN und Pairing prüfen). Öffne /udid.mobileconfig in Safari oder füge die UDID manuell ein.", "Could not detect UDID (check LocalDevVPN and pairing). Open /udid.mobileconfig in Safari or paste UDID manually.")}
+            _msg_fail = _lt(
+                "Не вдалося знайти UDID (%s). Відкрий /udid.mobileconfig у Safari або встав UDID вручну.",
+                "Не удалось найти UDID (%s). Открой /udid.mobileconfig в Safari или вставь UDID вручную.",
+                "UDID nicht gefunden (%s). Öffne /udid.mobileconfig in Safari oder füge die UDID manuell ein.",
+                "Could not detect UDID (%s). Open /udid.mobileconfig in Safari or paste UDID manually.",
+            ) % (_diag or "tunnel/pairing")
+            return {"ok": False, "fallback": True, "text": _msg_fail}
         if _action == "set_udid":
             _u = str(cmd.get("udid") or "").strip()
             if not re.fullmatch(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}", _u):
