@@ -6904,8 +6904,12 @@ def _minis_uninstall_supports():
     return _exe, _ok, "" if _ok else tr("miniapp_uninstall_unsupported")
 
 
+_TUNNEL_NOTIFY_LAST = 0.0
+
+
 def _ensure_tunnel_ready(wait_secs=12.0):
-    """If 10.7.0.1:49152 is closed in Minis mode, notify, trigger LocalDevVPN ON, and wait."""
+    """If 10.7.0.1:49152 is closed in Minis mode, notify (max once per 60s), trigger LocalDevVPN ON, and wait."""
+    global _TUNNEL_NOTIFY_LAST
     import socket as _sock
     def _is_open():
         try:
@@ -6923,14 +6927,17 @@ def _ensure_tunnel_ready(wait_secs=12.0):
             time.sleep(0.5)
     if MINIS_MODE:
         try:
-            _lg = (_ms_get("language") or CUR_LANG or "uk")
-            _vpn_msg = {
-                "uk": "🔌 Не бачу LocalDevVPN — вмикаю LocalDevVPN…",
-                "ru": "🔌 Не вижу LocalDevVPN — включаю LocalDevVPN…",
-                "de": "🔌 LocalDevVPN nicht erkannt — aktiviere LocalDevVPN…",
-                "en": "🔌 LocalDevVPN not detected — enabling LocalDevVPN…",
-            }.get(_lg, "🔌 LocalDevVPN not detected — enabling LocalDevVPN…")
-            _minis_notify("SideBot", _vpn_msg)
+            _now_t = time.time()
+            if (_now_t - _TUNNEL_NOTIFY_LAST) >= 60.0:
+                _TUNNEL_NOTIFY_LAST = _now_t
+                _lg = (_ms_get("language") or CUR_LANG or "uk")
+                _vpn_msg = {
+                    "uk": "🔌 Не бачу LocalDevVPN — вмикаю LocalDevVPN…",
+                    "ru": "🔌 Не вижу LocalDevVPN — включаю LocalDevVPN…",
+                    "de": "🔌 LocalDevVPN nicht erkannt — aktiviere LocalDevVPN…",
+                    "en": "🔌 LocalDevVPN not detected — enabling LocalDevVPN…",
+                }.get(_lg, "🔌 LocalDevVPN not detected — enabling LocalDevVPN…")
+                _minis_notify("SideBot", _vpn_msg)
             _ao = shutil.which("apple-open") or ("/usr/local/bin/apple-open" if os.path.exists("/usr/local/bin/apple-open") else "")
             if _ao:
                 try:
@@ -11659,7 +11666,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.200"
+SIDEBOT_VERSION = "2026.11.25.201"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
