@@ -11709,7 +11709,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.206"
+SIDEBOT_VERSION = "2026.11.25.207"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12080,6 +12080,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         if _jp.stdout and _sel.select([_jp.stdout], [], [], 0.3)[0]:
                             _ln = _jp.stdout.readline()
                             if _ln:
+                                print("[JIT] " + _ln.strip(), flush=True)
                                 _got.append(_ln.strip())
                                 if "JIT_ACTIVE" in _ln:
                                     def _drain_jit(p=_jp):
