@@ -11709,7 +11709,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.205"
+SIDEBOT_VERSION = "2026.11.25.206"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12084,8 +12084,8 @@ def _miniapp_api_dispatch(cmd, chat_id):
                                 if "JIT_ACTIVE" in _ln:
                                     def _drain_jit(p=_jp):
                                         try:
-                                            for _ in p.stdout:
-                                                pass
+                                            for _dln in p.stdout:
+                                                print("[JIT] " + _dln.strip(), flush=True)
                                         except Exception:
                                             pass
                                     threading.Thread(target=_drain_jit, daemon=True).start()
