@@ -5977,12 +5977,12 @@ def resolve_sideloader():
 
 def _pair_sidebot_cmd():
     """(argv, label) for our own pairing host, or ([], "") when there is none."""
-    _exe = resolve_sidebot_pair()
-    if _exe:
-        return [_exe], os.path.basename(_exe)
     _sl = resolve_sideloader()
     if _sl:
         return [_sl, "pair"], os.path.basename(_sl) + " pair"
+    _exe = resolve_sidebot_pair()
+    if _exe:
+        return [_exe], os.path.basename(_exe)
     return [], ""
 
 
@@ -6033,7 +6033,7 @@ def _pair_via_sidebot_minis(chat_id, api_jid=None, use_cell=None):
                 except Exception:
                     time.sleep(0.2)
     else:
-        send_message(chat_id, tr("pair_starting_wifi"))
+        send_message(chat_id, tr("pair_starting_wifi") + "\n🌐 Якщо iOS запитає дозвіл на локальну мережу для Minis — натисни «Дозволити».")
     _tmp_home = os.path.join(BASE_DIR, ".sidebot-pair-tmp")
     shutil.rmtree(_tmp_home, ignore_errors=True)
     os.makedirs(_tmp_home, exist_ok=True)
@@ -11652,7 +11652,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.191"
+SIDEBOT_VERSION = "2026.11.25.193"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
