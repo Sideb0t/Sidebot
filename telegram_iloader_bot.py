@@ -11659,7 +11659,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.199"
+SIDEBOT_VERSION = "2026.11.25.200"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12535,7 +12535,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
             if _u and not cmd.get("force"):
                 return {"ok": True, "udid": _u, "text": "✅ UDID: " + _u, "state": _miniapp_state()}
             _sl = resolve_sideloader()
-            _pair = find_pairing_file()
+            _pair, _ = find_pairing_file()
             _u = ""
             _diag = ""
             if not _pair:
