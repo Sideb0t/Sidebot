@@ -1534,6 +1534,7 @@ function setLang(l){
   if(!I18N[l]) return;
   LANG = l;
   S.lang = l;
+  try{ localStorage.setItem('sidebot_lang', l); }catch(e){}
   applyI18n();
   renderAll();
   apiCmd({action:'set_language', lang:l}, 15000).then(function(r){
@@ -4413,6 +4414,15 @@ if(!S.loaded){ refreshState(); }
   })();
   var ghBtn = document.getElementById('ghUpdateBtn');
   var _ghAvail = null;
+  function _reloadPreservingQuery(){
+    try{
+      var p = new URLSearchParams(location.search);
+      p.set('v', String(Date.now()));
+      location.replace(location.pathname + '?' + p.toString());
+    }catch(e){
+      location.replace(location.pathname + '?v=' + Date.now());
+    }
+  }
   function _waitReloadAfterUpdate(targetVer){
     var tries = 0;
     function tick(){
@@ -4425,16 +4435,16 @@ if(!S.loaded){ refreshState(); }
         if(!resp.ok) throw new Error('not ready');
         return resp.json();
       }).then(function(d){
-        var v = d && d.state && d.state.version;
+        var v = d && d.state && (d.state.version || (d.state.status && d.state.status.build));
         if((!targetVer || v === targetVer || tries >= 4) && v){
-          location.replace(location.pathname + '?v=' + Date.now());
+          _reloadPreservingQuery();
           return;
         }
         if(tries < 30) setTimeout(tick, 450);
-        else location.replace(location.pathname + '?v=' + Date.now());
+        else _reloadPreservingQuery();
       }).catch(function(){
         if(tries < 30) setTimeout(tick, 450);
-        else location.replace(location.pathname + '?v=' + Date.now());
+        else _reloadPreservingQuery();
       });
     }
     setTimeout(tick, 1200);
@@ -4580,8 +4590,9 @@ if(!S.loaded){ refreshState(); }
           var nl = b.getAttribute('data-l');
           if(typeof LANG !== 'undefined') LANG = nl;
           if(typeof S !== 'undefined') S.lang = nl;
+          try{ localStorage.setItem('sidebot_lang', nl); }catch(e){}
           if(typeof applyI18n === 'function') applyI18n();
-          if(typeof apiCmd === 'function') apiCmd({action:'set_language', lang: nl}, 15000);
+          if(typeof apiCmd === 'function') apiCmd({action:'set_language', lang: nl}, 15000).then(function(r){ if(r && r.state && typeof applyState === 'function') applyState(r.state); }).catch(function(){});
           renderOb();
         });
       });
