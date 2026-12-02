@@ -8471,11 +8471,12 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
             _qs_mc = _up_mc.parse_qs(urllib.parse.urlparse(self.path).query)
             _jit_mc = (_qs_mc.get("jit") or [""])[0] == "1"
             _url = "http://127.0.0.1:%s/launch/%s%s" % (_lp, _up_mc.quote(_b_raw, safe=""), "?jit=1" if _jit_mc else "")
+            _clip_lbl = (str(_lbl)[:34] + " ⚡JIT") if _jit_mc else (str(_lbl)[:38] + " ✦")
             _wc = {
                 "FullScreen": True,
                 "IgnoreManifestScope": True,
                 "IsRemovable": True,
-                "Label": str(_lbl)[:40],
+                "Label": _clip_lbl,
                 "PayloadDescription": str(_lbl),
                 "PayloadDisplayName": str(_lbl),
                 "PayloadIdentifier": "com.sidebot.appclip." + re.sub(r"[^A-Za-z0-9._-]", "_", _b_raw),
@@ -11827,7 +11828,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.02.9"
+SIDEBOT_VERSION = "2026.12.02.10"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
