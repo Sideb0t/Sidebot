@@ -10645,23 +10645,26 @@ def _miniapp_appids_info():
             _cb = re.sub(r"(?:\.[A-Z0-9]{10})+$", "", _b)
             _fs = _signed_map.get(_cb) or (_fseen.get(_b) if _it.get("has_date") else None)
             _lg_id = _ms_get("language") or CUR_LANG or "uk"
+            _exp_ts_val = 0
             if _fs and (_now - int(_fs)) < 7 * 86400:
-                _rem_s = max(60, (int(_fs) + 7 * 86400) - _now)
+                _exp_ts_val = int(_fs) + 7 * 86400
+                _rem_s = max(1, _exp_ts_val - _now)
                 _dd = _rem_s // 86400
                 _hh = (_rem_s % 86400) // 3600
                 _mm = (_rem_s % 3600) // 60
+                _ss = _rem_s % 60
                 if _lg_id == "ru":
-                    _exp = (f"{_dd} дн {_hh} ч {_mm} мин" if _dd > 0 else f"{_hh} ч {_mm} мин")
+                    _exp = (f"{_dd} дн {_hh} ч {_mm} мин {_ss} сек" if _dd > 0 else f"{_hh} ч {_mm} мин {_ss} сек")
                 elif _lg_id == "de":
-                    _exp = (f"{_dd}T {_hh}Std {_mm}Min" if _dd > 0 else f"{_hh}Std {_mm}Min")
+                    _exp = (f"{_dd}T {_hh}Std {_mm}Min {_ss}Sek" if _dd > 0 else f"{_hh}Std {_mm}Min {_ss}Sek")
                 elif _lg_id == "en":
-                    _exp = (f"{_dd}d {_hh}h {_mm}m" if _dd > 0 else f"{_hh}h {_mm}m")
+                    _exp = (f"{_dd}d {_hh}h {_mm}m {_ss}s" if _dd > 0 else f"{_hh}h {_mm}m {_ss}s")
                 else:
-                    _exp = (f"{_dd} дн {_hh} год {_mm} хв" if _dd > 0 else f"{_hh} год {_mm} хв")
+                    _exp = (f"{_dd} дн {_hh} год {_mm} хв {_ss} сек" if _dd > 0 else f"{_hh} год {_mm} хв {_ss} сек")
             else:
                 _dlbl = {"uk": "дн", "ru": "дн", "de": "Tage"}.get(_lg_id, "d")
                 _exp = _it.get("exp") if (_it.get("exp") and "DAY" not in str(_it.get("exp")) and "0 " not in str(_it.get("exp"))) else ("≤7 %s" % _dlbl)
-            _items.append({"name": _clean_appid_name(_b, _titles), "meta": _b, "bundle_id": _b, "exp": _exp})
+            _items.append({"name": _clean_appid_name(_b, _titles), "meta": _b, "bundle_id": _b, "exp": _exp, "exp_ts": _exp_ts_val})
         _lines = ["• %s — %s (%s)" % (it.get("name", "?"), it.get("meta", ""), it.get("exp", "")) for it in _items]
         return _u, _l, _items, _lines
     _rows = _miniapp_appids_used()
@@ -11850,7 +11853,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.02.13"
+SIDEBOT_VERSION = "2026.12.02.15"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
