@@ -7743,7 +7743,7 @@ def install_thread(chat_id, allow_repair=True):
                 _det = _lt("Не підтверджено на пристрої", "Не подтверждено на устройстве", "Auf dem Gerät nicht bestätigt", "Not confirmed on device")
             _tmark("direct done ok=%s" % _ok)
         else:
-            if not _cell_mode:
+            if not _cell_toggled:
                 try:
                     _minis_notify("SideBot", _lt("📲 Встановлення додатка…", "📲 Установка приложения…", "📲 App wird installiert…", "📲 Installing app…"))
                 except Exception:
