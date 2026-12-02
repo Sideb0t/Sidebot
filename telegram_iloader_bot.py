@@ -10630,9 +10630,12 @@ def _miniapp_appids_info():
         _fseen = _cached.get("first_seen") if isinstance(_cached.get("first_seen"), dict) else {}
         _titles = {}
         _signed_map = {}
+        _bundle_map = {}
         for _r in load_installed():
             if isinstance(_r, dict) and _r.get("bundle"):
-                _cb0 = re.sub(r"(?:\.[A-Z0-9]{10})+$", "", str(_r.get("bundle")))
+                _rb = str(_r.get("bundle"))
+                _cb0 = re.sub(r"(?:\.[A-Z0-9]{10})+$", "", _rb)
+                _bundle_map[_cb0] = _rb
                 if _r.get("title"):
                     _titles[_cb0] = _r.get("title")
                 if _r.get("signed_at"):
@@ -10664,7 +10667,16 @@ def _miniapp_appids_info():
             else:
                 _dlbl = {"uk": "дн", "ru": "дн", "de": "Tage"}.get(_lg_id, "d")
                 _exp = _it.get("exp") if (_it.get("exp") and "DAY" not in str(_it.get("exp")) and "0 " not in str(_it.get("exp"))) else ("≤7 %s" % _dlbl)
-            _items.append({"name": _clean_appid_name(_b, _titles), "meta": _b, "bundle_id": _b, "exp": _exp, "exp_ts": _exp_ts_val})
+            _icon_u = ""
+            _mb = _bundle_map.get(_cb)
+            if not _mb:
+                for _k0, _v0 in _bundle_map.items():
+                    if _cb.startswith(_k0 + "."):
+                        _mb = _v0
+                        break
+            if _mb:
+                _icon_u = "/appicon/" + urllib.parse.quote(_mb, safe="") + ".png"
+            _items.append({"name": _clean_appid_name(_b, _titles), "meta": _b, "bundle_id": _b, "exp": _exp, "exp_ts": _exp_ts_val, "icon": _icon_u})
         _lines = ["• %s — %s (%s)" % (it.get("name", "?"), it.get("meta", ""), it.get("exp", "")) for it in _items]
         return _u, _l, _items, _lines
     _rows = _miniapp_appids_used()
@@ -11853,7 +11865,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.02.15"
+SIDEBOT_VERSION = "2026.12.02.16"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
