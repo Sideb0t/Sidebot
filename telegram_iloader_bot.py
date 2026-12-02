@@ -11709,7 +11709,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.11.25.210"
+SIDEBOT_VERSION = "Sidebot 1.0 (1305)"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -11750,7 +11750,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 with urllib.request.urlopen(_req_a, timeout=6) as _ra:
                     _atom_xml = _ra.read().decode("utf-8", "ignore")
                 _sha_m = re.search(r"Grit::Commit/([0-9a-f]{40})", _atom_xml)
-                _ver_m = re.search(r"SideBot build (\d{4}\.\d{2}\.\d{2}\.\d+)", _atom_xml)
+                _ver_m = re.search(r"SideBot build ([^\n<]+)", _atom_xml)
                 if _sha_m and _ver_m:
                     _sha = _sha_m.group(1)
                     _rver = _ver_m.group(1).strip()
@@ -16265,7 +16265,7 @@ def resolve_siboot():
     return _sl
 
 
-BOT_BUILD = "2026-11-17-sap-runtime"
+BOT_BUILD = "Sidebot 1.0"
 
 # MINIS MODE 2026-11-13: bot runs INSIDE Open Minis (Alpine on the
 # phone itself). The phone is its own host, reached only via the

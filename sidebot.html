@@ -3041,7 +3041,9 @@ function sidebotIconFail(img){
 function renderApps(){
   var pill = el('updPill');
   if(window._ghAvail && window._ghAvail.has_update){
-    pill.innerHTML = '<span style="display:inline-flex;align-items:center;gap:8px;justify-content:center"><svg class="sb-svg" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>' + esc(T('updateSidebot')) + ' (' + esc(window._ghAvail.remote_version || '') + ')</span></span>';
+    var _rv = window._ghAvail.remote_version || '';
+    var _lbl = /^sidebot/i.test(_rv) ? _rv : (T('updateSidebot') + ' (' + _rv + ')');
+    pill.innerHTML = '<span style="display:inline-flex;align-items:center;gap:8px;justify-content:center"><svg class="sb-svg" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>' + esc(_lbl) + '</span></span>';
     pill.style.background = 'rgba(10,132,255,.22)';
     pill.style.color = '#60a5fa';
     pill.style.cursor = 'pointer';
