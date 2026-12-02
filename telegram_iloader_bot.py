@@ -8454,80 +8454,11 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
                 pass
             return True
         if _path.startswith("/app-clip/") and _path.endswith(".mobileconfig"):
-            import plistlib, uuid as _uuid, urllib.parse as _up_mc
-            _b_raw = _up_mc.unquote(_path[len("/app-clip/"):-len(".mobileconfig")])
-            _rec_mc = next((r for r in load_installed() if r.get("bundle") == _b_raw), None)
-            _lbl = (_rec_mc or {}).get("title") or ""
-            if not _lbl or _lbl == _b_raw:
-                try:
-                    _ca_mc, _ = _miniapp_find_program(_b_raw)
-                    if _ca_mc and _ca_mc.get("name"):
-                        _lbl = _ca_mc["name"]
-                except Exception:
-                    pass
-            if not _lbl:
-                _lbl = _b_raw or "App"
-            _lp = ENV.get("OTA_PORT", "8080").strip() or "8080"
+            import urllib.parse as _up_mc
             _qs_mc = _up_mc.parse_qs(urllib.parse.urlparse(self.path).query)
-            _jit_mc = (_qs_mc.get("jit") or [""])[0] == "1"
-            _url = "http://127.0.0.1:%s/launch/%s%s" % (_lp, _up_mc.quote(_b_raw, safe=""), "?jit=1" if _jit_mc else "")
-            _clip_lbl = (str(_lbl)[:34] + " ⚡JIT") if _jit_mc else (str(_lbl)[:38] + " ✦")
-            _wc = {
-                "FullScreen": True,
-                "IgnoreManifestScope": True,
-                "IsRemovable": True,
-                "Label": _clip_lbl,
-                "PayloadDescription": str(_lbl),
-                "PayloadDisplayName": str(_lbl),
-                "PayloadIdentifier": "com.sidebot.appclip." + re.sub(r"[^A-Za-z0-9._-]", "_", _b_raw),
-                "PayloadType": "com.apple.webClip.managed",
-                "PayloadUUID": str(_uuid.uuid4()).upper(),
-                "PayloadVersion": 1,
-                "Precomposed": True,
-                "URL": _url,
-            }
-            _ic_bytes = None
-            try:
-                _ic_p = _appicon_png_path(_b_raw)
-                if _ic_p and os.path.isfile(_ic_p):
-                    with open(_ic_p, "rb") as _icf:
-                        _ic_bytes = _icf.read()
-                else:
-                    _ic_rurl = _appicon_remote_url(_b_raw)
-                    if _ic_rurl and _ic_rurl.startswith("http"):
-                        _req_ic = urllib.request.Request(_ic_rurl, headers={"User-Agent": "SideBot/1.0"})
-                        with urllib.request.urlopen(_req_ic, timeout=8) as _resp_ic:
-                            _ic_bytes = _resp_ic.read()
-            except Exception:
-                _ic_bytes = None
-            if not _ic_bytes:
-                _def_ic = os.path.join(BASE_DIR, "sidebot-icon.png")
-                if os.path.isfile(_def_ic):
-                    with open(_def_ic, "rb") as _icf:
-                        _ic_bytes = _icf.read()
-            if _ic_bytes:
-                _wc["Icon"] = _ic_bytes
-            _prof = {
-                "PayloadContent": [_wc],
-                "PayloadDisplayName": str(_lbl),
-                "PayloadIdentifier": "com.sidebot.appclip.prof." + re.sub(r"[^A-Za-z0-9._-]", "_", _b_raw),
-                "PayloadRemovalDisallowed": False,
-                "PayloadType": "Configuration",
-                "PayloadUUID": str(_uuid.uuid4()).upper(),
-                "PayloadVersion": 1,
-            }
-            _mc = plistlib.dumps(_prof)
-            self.send_response(200)
-            self.send_header("Content-Type", "application/x-apple-aspen-config")
-            self.send_header("Content-Disposition", 'attachment; filename="%s.mobileconfig"' % re.sub(r"[^A-Za-z0-9._-]", "_", _b_raw))
-            self.send_header("Content-Length", str(len(_mc)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            try:
-                self.wfile.write(_mc)
-            except Exception:
-                pass
-            return True
+            _cname = (_qs_mc.get("name") or [""])[0].strip()
+            _fjit = ((_qs_mc.get("jit") or [""])[0] == "1")
+            return self._serve_app_clip(_path, custom_name=_cname, force_jit=_fjit)
         if _path.startswith("/launch-api/"):
             import urllib.parse as _up_la
             _b_raw = _up_la.unquote(_path[len("/launch-api/"):])
@@ -8824,6 +8755,88 @@ fetch('/launch-api/'+encodeURIComponent(b)+jq).then(function(r){return r.json();
             return
         self._serve_file(False)
 
+    def _serve_app_clip(self, _path, custom_name="", custom_icon_b64="", force_jit=False):
+        import plistlib, uuid as _uuid, urllib.parse as _up_mc, base64 as _b64_mc
+        _b_raw = _up_mc.unquote(_path[len("/app-clip/"):-len(".mobileconfig")])
+        _rec_mc = next((r for r in load_installed() if r.get("bundle") == _b_raw), None)
+        _lbl = (_rec_mc or {}).get("title") or ""
+        if not _lbl or _lbl == _b_raw:
+            try:
+                _ca_mc, _ = _miniapp_find_program(_b_raw)
+                if _ca_mc and _ca_mc.get("name"):
+                    _lbl = _ca_mc["name"]
+            except Exception:
+                pass
+        if not _lbl:
+            _lbl = _b_raw or "App"
+        _lp = ENV.get("OTA_PORT", "8080").strip() or "8080"
+        _jit_mc = bool(force_jit)
+        _url = "http://127.0.0.1:%s/launch/%s%s" % (_lp, _up_mc.quote(_b_raw, safe=""), "?jit=1" if _jit_mc else "")
+        _clip_lbl = str(custom_name).strip()[:40] if str(custom_name).strip() else ((str(_lbl)[:34] + " ⚡JIT") if _jit_mc else (str(_lbl)[:38] + " ✦"))
+        _wc = {
+            "FullScreen": True,
+            "IgnoreManifestScope": True,
+            "IsRemovable": True,
+            "Label": _clip_lbl,
+            "PayloadDescription": _clip_lbl,
+            "PayloadDisplayName": _clip_lbl,
+            "PayloadIdentifier": "com.sidebot.appclip." + re.sub(r"[^A-Za-z0-9._-]", "_", _b_raw),
+            "PayloadType": "com.apple.webClip.managed",
+            "PayloadUUID": str(_uuid.uuid4()).upper(),
+            "PayloadVersion": 1,
+            "Precomposed": True,
+            "URL": _url,
+        }
+        _ic_bytes = None
+        if custom_icon_b64:
+            try:
+                _raw_b64 = str(custom_icon_b64).split(",", 1)[-1].strip()
+                _ic_bytes = _b64_mc.b64decode(_raw_b64)
+            except Exception:
+                _ic_bytes = None
+        if not _ic_bytes:
+            try:
+                _ic_p = _appicon_png_path(_b_raw)
+                if _ic_p and os.path.isfile(_ic_p):
+                    with open(_ic_p, "rb") as _icf:
+                        _ic_bytes = _icf.read()
+                else:
+                    _ic_rurl = _appicon_remote_url(_b_raw)
+                    if _ic_rurl and _ic_rurl.startswith("http"):
+                        _req_ic = urllib.request.Request(_ic_rurl, headers={"User-Agent": "SideBot/1.0"})
+                        with urllib.request.urlopen(_req_ic, timeout=8) as _resp_ic:
+                            _ic_bytes = _resp_ic.read()
+            except Exception:
+                _ic_bytes = None
+        if not _ic_bytes:
+            _def_ic = os.path.join(BASE_DIR, "sidebot-icon.png")
+            if os.path.isfile(_def_ic):
+                with open(_def_ic, "rb") as _icf:
+                    _ic_bytes = _icf.read()
+        if _ic_bytes:
+            _wc["Icon"] = _ic_bytes
+        _prof = {
+            "PayloadContent": [_wc],
+            "PayloadDisplayName": _clip_lbl,
+            "PayloadIdentifier": "com.sidebot.appclip.prof." + re.sub(r"[^A-Za-z0-9._-]", "_", _b_raw),
+            "PayloadRemovalDisallowed": False,
+            "PayloadType": "Configuration",
+            "PayloadUUID": str(_uuid.uuid4()).upper(),
+            "PayloadVersion": 1,
+        }
+        _mc = plistlib.dumps(_prof)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-apple-aspen-config")
+        self.send_header("Content-Disposition", 'attachment; filename="%s.mobileconfig"' % re.sub(r"[^A-Za-z0-9._-]", "_", _b_raw))
+        self.send_header("Content-Length", str(len(_mc)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(_mc)
+        except Exception:
+            pass
+        return True
+
     def do_POST(self):
         _t0 = time.monotonic()
         _p_short = self.path.split("?")[0]
@@ -8839,6 +8852,15 @@ fetch('/launch-api/'+encodeURIComponent(b)+jq).then(function(r){return r.json();
 
     def _do_POST_inner(self):
         _path = urllib.parse.urlsplit(self.path).path
+        if _path.startswith("/app-clip/") and _path.endswith(".mobileconfig"):
+            _clen = int(self.headers.get("Content-Length") or "0")
+            _raw_f = self.rfile.read(min(_clen, 4 * 1024 * 1024)).decode("utf-8", "ignore") if _clen > 0 else ""
+            _f = urllib.parse.parse_qs(_raw_f)
+            _cname = (_f.get("name") or [""])[0].strip()
+            _fjit = ((_f.get("jit") or [""])[0] == "1")
+            _ib64 = (_f.get("icon_b64") or [""])[0].strip()
+            self._serve_app_clip(_path, custom_name=_cname, custom_icon_b64=_ib64, force_jit=_fjit)
+            return
         if _path in ("/v1/chat/completions", "/chat/completions"):
             self._keepalive_llm_post()
             return
@@ -11828,7 +11850,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.02.10"
+SIDEBOT_VERSION = "2026.12.02.11"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
