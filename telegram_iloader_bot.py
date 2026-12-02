@@ -10804,6 +10804,7 @@ def _miniapp_state():
             "current_profile": str((_cur or {}).get("label") or ""),
             "apps": _apps, "updates": _updates,
             "news": _miniapp_news(),
+            "recent_updates": _miniapp_recent_updates(),
             "status": {"build": BOT_BUILD, "apps": len(_recs),
                        "srcs": len(_enabled)},
             # SideBot UI language: its own setting, defaulting to the
@@ -11865,7 +11866,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.02.17"
+SIDEBOT_VERSION = "2026.12.02.18"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -13169,9 +13170,10 @@ def _miniapp_api_dispatch(cmd, chat_id):
         if _action == "search_programs":
             _q = cmd.get("query") or ""
             _cat = str(cmd.get("category") or "").strip().lower()
+            _src = str(cmd.get("source") or "").strip()
             if not (isinstance(_q, str) and 2 <= len(_q.strip()) <= 200):
                 return {"ok": False, "text": "bad query"}
-            _hits, _has = _miniapp_search_results(_q, _cat)
+            _hits, _has = _miniapp_search_results(_q, _cat, _src)
             if not _hits:
                 if not _has and not _programs_enabled_sources(
                         _programs_sources_load()):
@@ -13192,11 +13194,13 @@ def _miniapp_api_dispatch(cmd, chat_id):
             except Exception:
                 _lim = 30
             _cat = str(cmd.get("category") or "").strip().lower()
-            _items, _total, _err = _miniapp_list_programs(_off, _lim, _cat)
+            _src = str(cmd.get("source") or "").strip()
+            _items, _total, _err, _slist = _miniapp_list_programs(_off, _lim, _cat, _src)
             if _err:
                 return {"ok": False, "text": _err}
             return {"ok": True, "items": _items, "total": _total,
-                    "more": (_off + len(_items)) < _total}
+                    "more": (_off + len(_items)) < _total,
+                    "sources_list": _slist}
         # --- fast: app-data backup list ---
         if _action == "appdata":
             _b = cmd.get("bundle") or ""
@@ -13792,11 +13796,68 @@ def _miniapp_all_apps(query="", cat=""):
     return _apps
 
 
-def _miniapp_search_results(query, category=""):
-    """Search hits as plain dicts (name/dev/bundle/version), max 10,
-    plus a flag whether any source catalog was loaded at all.
-    Shared by the chat search and the in-app API — one code path,
-    one result shape. The caller decides the message."""
+def _miniapp_app_card(_a):
+    _bid = _a.get("bundleIdentifier") or ""
+    _ver = _programs_latest(_a) or {}
+    _shots = []
+    _raw_sh = _a.get("screenshotURLs") or _a.get("screenshots") or []
+    if isinstance(_raw_sh, dict):
+        _raw_sh = (_raw_sh.get("iphone") or []) + (_raw_sh.get("ipad") or [])
+    if isinstance(_raw_sh, list):
+        for _sh in _raw_sh[:6]:
+            _su = _sh.get("imageURL") if isinstance(_sh, dict) else _sh
+            if isinstance(_su, str) and _su.startswith("http"):
+                _shots.append(_su)
+    _sz = _ver.get("size") or _a.get("size") or 0
+    try:
+        _sz_mb = ("%.1f MB" % (float(_sz) / (1024 * 1024))) if float(_sz) > 1024 else ""
+    except Exception:
+        _sz_mb = ""
+    _src_n = str(_a.get("_source_name") or _a.get("source") or ("FlekStore" if str(_bid).startswith("com.flekstore.") else "Repo"))[:40]
+    return {
+        "name": str(_a.get("name") or _bid or "?")[:60],
+        "dev": str(_a.get("developerName") or "")[:40],
+        "bundle": _bid,
+        "icon": _miniapp_icon_url(_a),
+        "version": str(_ver.get("version") or _a.get("version") or "")[:20],
+        "date": str(_ver.get("date") or _a.get("versionDate") or "")[:10],
+        "size": _sz_mb,
+        "cat": str(_a.get("category") or "")[:24],
+        "source": _src_n,
+        "desc": str(_a.get("localizedDescription") or _a.get("description") or _a.get("subtitle") or "")[:1200],
+        "whats_new": str(_ver.get("localizedDescription") or _ver.get("notes") or "")[:600],
+        "shots": _shots,
+    }
+
+def _miniapp_recent_updates():
+    _out = []
+    try:
+        _apps = _miniapp_all_apps("", "")
+        _with_date = []
+        for _a in _apps:
+            if not isinstance(_a, dict):
+                continue
+            _v = _programs_latest(_a) or {}
+            _dt = str(_v.get("date") or _a.get("versionDate") or "")[:10]
+            if _dt:
+                _with_date.append((_dt, _a))
+        _with_date.sort(key=lambda x: x[0], reverse=True)
+        _seen = set()
+        for _dt, _a in _with_date:
+            _bid = _a.get("bundleIdentifier") or ""
+            if not _bid or _bid in _seen:
+                continue
+            _seen.add(_bid)
+            _out.append(_miniapp_app_card(_a))
+            if len(_out) >= 15:
+                break
+    except Exception:
+        pass
+    return _out
+
+def _miniapp_search_results(query, category="", source=""):
+    """Search hits as plain dicts (name/dev/bundle/version), max 20,
+    plus a flag whether any source catalog was loaded at all."""
     _q = (query or "").strip()
     if len(_q) < 2:
         return [], False
@@ -13810,29 +13871,28 @@ def _miniapp_search_results(query, category=""):
         _bid = _a.get("bundleIdentifier") or ""
         if _bid in _seen:
             continue
+        _card = _miniapp_app_card(_a)
+        if source and _card["source"].lower() != source.lower():
+            continue
         _hay = " ".join([str(_a.get("name") or ""),
                          str(_a.get("developerName") or ""),
                          str(_bid or "")]).casefold()
         if _ql not in _hay:
             continue
         _seen.add(_bid)
-        _ver = _programs_latest(_a) or {}
-        _hits.append({"name": str(_a.get("name") or _bid or "?")[:60],
-                      "dev": str(_a.get("developerName") or "")[:40],
-                      "bundle": _bid,
-                      "icon": _miniapp_icon_url(_a),
-                      "version": str(_ver.get("version") or "")[:20]})
-        if len(_hits) >= 10:
+        _hits.append(_card)
+        if len(_hits) >= 20:
             break
     return _hits, _has
 
-def _miniapp_list_programs(offset, limit, category=""):
+def _miniapp_list_programs(offset, limit, category="", source=""):
     """Default Browse list: the merged pool from the enabled
-    sources (filtered by category when selected), deduped by
+    sources (filtered by category/source when selected), deduped by
     bundleIdentifier."""
     _offset = max(0, int(offset or 0))
     _limit = min(50, max(1, int(limit or 30)))
-    _pool, _seen = [], set()
+    _pool, _seen, _slist = [], set(), []
+    _sseen = set()
     _apps = _miniapp_all_apps("", category)
     for _a in _apps:
         if not isinstance(_a, dict):
@@ -13841,22 +13901,19 @@ def _miniapp_list_programs(offset, limit, category=""):
         if not _bid or _bid in _seen:
             continue
         _seen.add(_bid)
-        _pool.append(_a)
-    if not _pool:
+        _card = _miniapp_app_card(_a)
+        if _card["source"] and _card["source"] not in _sseen:
+            _sseen.add(_card["source"])
+            _slist.append(_card["source"])
+        if source and _card["source"].lower() != source.lower():
+            continue
+        _pool.append(_card)
+    if not _pool and not source:
         if not _programs_enabled_sources(_programs_sources_load()):
-            return [], 0, tr("miniapp_search_no_catalog")
-        return [], 0, tr("miniapp_list_error")
+            return [], 0, tr("miniapp_search_no_catalog"), []
+        return [], 0, tr("miniapp_list_error"), _slist
     _total = len(_pool)
-    _items = []
-    for _a in _pool[_offset:_offset + _limit]:
-        _bid = _a.get("bundleIdentifier") or ""
-        _ver = _programs_latest(_a) or {}
-        _items.append({"name": str(_a.get("name") or _bid or "?")[:60],
-                       "dev": str(_a.get("developerName") or "")[:40],
-                       "bundle": _bid,
-                       "icon": _miniapp_icon_url(_a),
-                       "version": str(_ver.get("version") or "")[:20]})
-    return _items, _total, None
+    return _pool[_offset:_offset + _limit], _total, None, _slist
 
 def _miniapp_find_program(bundle):
     """Resolve one catalog app by bundleIdentifier from the
