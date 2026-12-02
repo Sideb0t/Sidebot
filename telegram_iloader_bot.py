@@ -11749,8 +11749,9 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 })
                 with urllib.request.urlopen(_req_a, timeout=6) as _ra:
                     _atom_xml = _ra.read().decode("utf-8", "ignore")
-                _sha_m = re.search(r"Grit::Commit/([0-9a-f]{40})", _atom_xml)
-                _ver_m = re.search(r"SideBot build ([^\n<]+)", _atom_xml)
+                _first_entry = _atom_xml.split("</entry>")[0] if "</entry>" in _atom_xml else _atom_xml
+                _sha_m = re.search(r"Grit::Commit/([0-9a-f]{40})", _first_entry)
+                _ver_m = re.search(r"SideBot build ([^\n<]+)", _first_entry)
                 if _sha_m and _ver_m:
                     _sha = _sha_m.group(1)
                     _rver = _ver_m.group(1).strip()
