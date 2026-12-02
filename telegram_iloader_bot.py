@@ -10621,12 +10621,22 @@ def _miniapp_appids_info():
             _b = _it.get("bundle_id") or _it.get("meta") or ""
             _cb = re.sub(r"(?:\.[A-Z0-9]{10})+$", "", _b)
             _fs = _signed_map.get(_cb) or (_fseen.get(_b) if _it.get("has_date") else None)
+            _lg_id = _ms_get("language") or CUR_LANG or "uk"
             if _fs:
-                _dleft = max(0, 7 - int(max(0, _now - int(_fs)) // 86400))
-                _dlbl = {"uk": "дн", "ru": "дн", "de": "Tage"}.get((_ms_get("language") or CUR_LANG or "uk"), "DAYS")
-                _exp = "%d %s" % (_dleft, _dlbl)
+                _rem_s = max(0, (int(_fs) + 7 * 86400) - _now)
+                _dd = _rem_s // 86400
+                _hh = (_rem_s % 86400) // 3600
+                _mm = (_rem_s % 3600) // 60
+                if _lg_id == "ru":
+                    _exp = (f"{_dd} дн {_hh} ч {_mm} мин" if _dd > 0 else f"{_hh} ч {_mm} мин")
+                elif _lg_id == "de":
+                    _exp = (f"{_dd}T {_hh}Std {_mm}Min" if _dd > 0 else f"{_hh}Std {_mm}Min")
+                elif _lg_id == "en":
+                    _exp = (f"{_dd}d {_hh}h {_mm}m" if _dd > 0 else f"{_hh}h {_mm}m")
+                else:
+                    _exp = (f"{_dd} дн {_hh} год {_mm} хв" if _dd > 0 else f"{_hh} год {_mm} хв")
             else:
-                _dlbl = {"uk": "дн", "ru": "дн", "de": "Tage"}.get((_ms_get("language") or CUR_LANG or "uk"), "DAYS")
+                _dlbl = {"uk": "дн", "ru": "дн", "de": "Tage"}.get(_lg_id, "DAYS")
                 _exp = _it.get("exp") if (_it.get("exp") and "DAY" not in str(_it.get("exp"))) else ("≤7 %s" % _dlbl)
             _items.append({"name": _clean_appid_name(_b, _titles), "meta": _b, "bundle_id": _b, "exp": _exp})
         _lines = ["• %s — %s (%s)" % (it.get("name", "?"), it.get("meta", ""), it.get("exp", "")) for it in _items]
@@ -11817,7 +11827,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.02.6"
+SIDEBOT_VERSION = "2026.12.02.7"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
