@@ -11866,7 +11866,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.02.20"
+SIDEBOT_VERSION = "2026.12.02.21"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -30584,7 +30584,11 @@ def _feather_lib_source_apps():
             pass
     apps = []
     for src in _repo_srcs:
-        apps.extend(_by_id.get(src.get("id")) or [])
+        _sn = str(src.get("name") or src.get("id") or "Repo")
+        for _ap in (_by_id.get(src.get("id")) or []):
+            if isinstance(_ap, dict) and not _ap.get("_source_name"):
+                _ap["_source_name"] = _sn
+            apps.append(_ap)
     return apps
 
 
