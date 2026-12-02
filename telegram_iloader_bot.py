@@ -6788,6 +6788,89 @@ def install_minis_rust(ipa_path, udid="", bundle=""):
 _UNINSTALL_PROBE = {"exe": "", "mtime": 0, "size": 0, "ok": False}
 
 
+def _minis_enable_jit(bundle):
+    _bnd = str(bundle or "").strip()
+    if not _bnd:
+        return {"ok": False, "text": "Вкажи Bundle ID"}
+    for _rec in load_installed():
+        if _rec.get("bundle") == _bnd and _rec.get("signed_bundle"):
+            _bnd = str(_rec.get("signed_bundle")).strip()
+            break
+    _old_jp = globals().get("_SIDEBOT_JIT_PROC")
+    if _old_jp is not None:
+        try:
+            _old_jp.terminate()
+            _old_jp.wait(timeout=2)
+        except Exception:
+            try:
+                _old_jp.kill()
+            except Exception:
+                pass
+        globals()["_SIDEBOT_JIT_PROC"] = None
+    _exe = resolve_sideloader()
+    if not _exe:
+        return {"ok": False, "text": "sideloader not found"}
+    _ensure_tunnel_ready()
+    _pf, _ = find_pairing_file()
+    if not _pf:
+        return {"ok": False, "text": "rp_pairing_file.plist not found"}
+    _cmd = [_exe, "jit", "--ipa", _bnd,
+            "--plain", "--home", SIBOOT_HOME, "--pairing-file", _pf,
+            "--device-ip", MINIS_PHONE_HOST, "--port", "49152"]
+    _jp = subprocess.Popen(_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    globals()["_SIDEBOT_JIT_PROC"] = _jp
+    _deadline = time.time() + 18.0
+    _got = []
+    while time.time() < _deadline:
+        if _jp.poll() is not None:
+            _rest = _jp.stdout.read() if _jp.stdout else ""
+            globals()["_SIDEBOT_JIT_PROC"] = None
+            _full = ("\n".join(_got) + "\n" + _rest).strip()
+            if MINIS_MODE:
+                try:
+                    _j_err = re.sub(r"\s+", " ", _full).strip()[:90] or "jit exited"
+                    _minis_notify("SideBot", _lt("❌ JIT не вдалося: %s", "❌ JIT не удалось: %s", "❌ JIT fehlgeschlagen: %s", "❌ JIT failed: %s") % _j_err)
+                except Exception:
+                    pass
+            return {"ok": False, "text": _full[-500:] if _full else "jit exited", "raw": _full}
+        try:
+            import select as _sel
+            if _jp.stdout and _sel.select([_jp.stdout], [], [], 0.3)[0]:
+                _ln = _jp.stdout.readline()
+                if _ln:
+                    print("[JIT] " + _ln.strip(), flush=True)
+                    _got.append(_ln.strip())
+                    if "JIT_ACTIVE" in _ln:
+                        def _drain_jit(p=_jp):
+                            try:
+                                for _dln in p.stdout:
+                                    print("[JIT] " + _dln.strip(), flush=True)
+                            except Exception:
+                                pass
+                        threading.Thread(target=_drain_jit, daemon=True).start()
+                        if MINIS_MODE:
+                            try:
+                                _minis_notify("SideBot", _lt("⚡ JIT увімкнено: %s", "⚡ JIT включён: %s", "⚡ JIT aktiviert: %s", "⚡ JIT enabled: %s") % _bnd)
+                            except Exception:
+                                pass
+                        return {"ok": True, "text": f"⚡ JIT активний для {_bnd} ({_ln.strip()})", "raw": "\n".join(_got)}
+        except Exception:
+            time.sleep(0.3)
+    def _drain_jit_t(p=_jp):
+        try:
+            for _ in p.stdout:
+                pass
+        except Exception:
+            pass
+    threading.Thread(target=_drain_jit_t, daemon=True).start()
+    if MINIS_MODE:
+        try:
+            _minis_notify("SideBot", _lt("⚡ JIT увімкнено: %s", "⚡ JIT включён: %s", "⚡ JIT aktiviert: %s", "⚡ JIT enabled: %s") % _bnd)
+        except Exception:
+            pass
+    return {"ok": True, "text": f"⚡ JIT запущено для {_bnd}", "raw": "\n".join(_got)}
+
+
 def _resolve_url_scheme(rec):
     if not isinstance(rec, dict):
         return ""
@@ -8385,7 +8468,9 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
             if not _lbl:
                 _lbl = _b_raw or "App"
             _lp = ENV.get("OTA_PORT", "8080").strip() or "8080"
-            _url = "http://127.0.0.1:%s/launch/%s" % (_lp, _up_mc.quote(_b_raw, safe=""))
+            _qs_mc = _up_mc.parse_qs(urllib.parse.urlparse(self.path).query)
+            _jit_mc = (_qs_mc.get("jit") or [""])[0] == "1"
+            _url = "http://127.0.0.1:%s/launch/%s%s" % (_lp, _up_mc.quote(_b_raw, safe=""), "?jit=1" if _jit_mc else "")
             _wc = {
                 "FullScreen": True,
                 "IgnoreManifestScope": True,
@@ -8447,6 +8532,7 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
             _b_raw = _up_la.unquote(_path[len("/launch-api/"):])
             _qs = _up_la.parse_qs(urllib.parse.urlparse(self.path).query)
             _ljob_id = (_qs.get("job") or [""])[0]
+            _want_jit = (_qs.get("jit") or [""])[0] == "1"
             if _ljob_id:
                 _lj = _MINIAPP_JOBS.get(_ljob_id) or {"status": "failed", "text": "not found"}
                 _out_b = json.dumps({"ok": True, "status": _lj.get("status"), "pct": _lj.get("pct", 0), "text": _lj.get("text", ""), "scheme": _lj.get("scheme", "")}).encode("utf-8")
@@ -8454,7 +8540,7 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
                 _rec_l = next((r for r in load_installed() if r.get("bundle") == _b_raw), None)
                 if not _rec_l:
                     _out_b = json.dumps({"ok": False, "text": "App not found"}).encode("utf-8")
-                elif not _rec_l.get("disabled"):
+                elif not _rec_l.get("disabled") and not _want_jit:
                     _sch = _resolve_url_scheme(_rec_l)
                     _out_b = json.dumps({"ok": True, "status": "done", "pct": 100, "text": "Ready!", "scheme": (_sch + "://") if _sch else ""}).encode("utf-8")
                 else:
@@ -8462,59 +8548,78 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
                     def _swap_w():
                         _t_l = _rec_l.get("title") or _b_raw
                         try:
-                            _recs_all = load_installed()
-                            _active_others = [x for x in _recs_all if x.get("bundle") != _b_raw and not x.get("disabled")]
-                            if MINIS_MODE:
-                                _miniapp_job_set(_jid_l, "running", "📶 Connecting to iPhone...", pct=15)
-                                _ensure_tunnel_ready(10.0)
-                            if len(_active_others) >= 2:
-                                _victim = _active_others[0]
-                                _vb = _victim.get("bundle")
-                                _vt = _victim.get("title") or _vb
-                                _miniapp_job_set(_jid_l, "running", "⏸ Swapping out " + _vt + "...", pct=30)
-                                try:
-                                    _appdata_backup_thread(None, _vb)
-                                except Exception:
-                                    pass
-                                _minis_uninstall(_vb, _victim.get("udid") or "")
+                            if _rec_l.get("disabled"):
+                                _recs_all = load_installed()
+                                _active_others = [x for x in _recs_all if x.get("bundle") != _b_raw and not x.get("disabled")]
+                                if MINIS_MODE:
+                                    _miniapp_job_set(_jid_l, "running", "📶 Connecting to iPhone...", pct=15)
+                                    _ensure_tunnel_ready(10.0)
+                                if len(_active_others) >= 2:
+                                    _victim = _active_others[0]
+                                    _vb = _victim.get("bundle")
+                                    _vt = _victim.get("title") or _vb
+                                    _v_real = _victim.get("signed_bundle") or ""
+                                    if not _v_real:
+                                        _vpp = _victim.get("provision_path") or ""
+                                        if _vpp and os.path.isfile(_vpp):
+                                            _vm_tid = re.search(r"\.([A-Z0-9]{10})\.mobileprovision$", _vpp)
+                                            if _vm_tid:
+                                                _v_real = _vb + "." + _vm_tid.group(1)
+                                    _v_real = _v_real or _vb
+                                    _miniapp_job_set(_jid_l, "running", "⏸ Swapping out " + _vt + "...", pct=30)
+                                    try:
+                                        _appdata_backup_thread(None, _vb)
+                                    except Exception:
+                                        pass
+                                    _ok_vu, _, _ = _minis_uninstall(_v_real, _victim.get("udid") or "")
+                                    if not _ok_vu and _v_real != _vb:
+                                        _minis_uninstall(_vb, _victim.get("udid") or "")
+                                    for _x in _recs_all:
+                                        if _x.get("bundle") == _vb:
+                                            _x["disabled"] = True
+                                    save_installed(_recs_all)
+                                _sc_ipa = _rec_l.get("signed_cache") or ""
+                                _fresh = False
+                                if _sc_ipa and os.path.isfile(_sc_ipa):
+                                    try:
+                                        _age = time.time() - os.path.getmtime(_sc_ipa)
+                                        _fresh = (_age < 6 * 86400)
+                                    except Exception:
+                                        _fresh = False
+                                if _fresh:
+                                    _miniapp_job_set(_jid_l, "running", "⚡ Fast-installing " + _t_l + "...", pct=60)
+                                    _ok_sl_l, _det_sl_l = _sideloader_install_ipa_cached(_sc_ipa, _rec_l.get("udid") or "", _jid_l, _t_l)
+                                    if not _ok_sl_l:
+                                        _exe_ih = _minis_install_exe()
+                                        _rf_ih = _minis_pairing_file(_rec_l.get("udid") or "")
+                                        if _exe_ih and _rf_ih:
+                                            _r_ih = subprocess.run([_exe_ih, "--host", MINIS_PHONE_HOST, "--pairing-file", _rf_ih, "--ipa", _sc_ipa, "--timeout-secs", "180"], capture_output=True, text=True, timeout=200)
+                                            if _r_ih.returncode != 0:
+                                                raise RuntimeError((_r_ih.stderr or _r_ih.stdout or _det_sl_l or "install failed")[-200:])
+                                        else:
+                                            raise RuntimeError(_det_sl_l or "install-helper/pairing missing")
+                                else:
+                                    _miniapp_job_set(_jid_l, "running", "🔐 Re-signing " + _t_l + "...", pct=50)
+                                    _miniapp_api_refresh_worker(_jid_l, None, _b_raw, skip_misagent=True)
+                                _recs_all = load_installed()
                                 for _x in _recs_all:
-                                    if _x.get("bundle") == _vb:
-                                        _x["disabled"] = True
+                                    if _x.get("bundle") == _b_raw:
+                                        _x["disabled"] = False
                                 save_installed(_recs_all)
-                            _sc_ipa = _rec_l.get("signed_cache") or ""
-                            _fresh = False
-                            if _sc_ipa and os.path.isfile(_sc_ipa):
-                                try:
-                                    _age = time.time() - os.path.getmtime(_sc_ipa)
-                                    _fresh = (_age < 6 * 86400)
-                                except Exception:
-                                    _fresh = False
-                            if _fresh:
-                                _miniapp_job_set(_jid_l, "running", "⚡ Fast-installing " + _t_l + "...", pct=60)
-                                _ok_sl_l, _det_sl_l = _sideloader_install_ipa_cached(_sc_ipa, _rec_l.get("udid") or "", _jid_l, _t_l)
-                                if not _ok_sl_l:
-                                    _exe_ih = _minis_install_exe()
-                                    _rf_ih = _minis_pairing_file(_rec_l.get("udid") or "")
-                                    if _exe_ih and _rf_ih:
-                                        _r_ih = subprocess.run([_exe_ih, "--host", MINIS_PHONE_HOST, "--pairing-file", _rf_ih, "--ipa", _sc_ipa, "--timeout-secs", "180"], capture_output=True, text=True, timeout=200)
-                                        if _r_ih.returncode != 0:
-                                            raise RuntimeError((_r_ih.stderr or _r_ih.stdout or _det_sl_l or "install failed")[-200:])
-                                    else:
-                                        raise RuntimeError(_det_sl_l or "install-helper/pairing missing")
-                            else:
-                                _miniapp_job_set(_jid_l, "running", "🔐 Re-signing " + _t_l + "...", pct=50)
-                                _miniapp_api_refresh_worker(_jid_l, None, _b_raw, skip_misagent=True)
-                            _recs_all = load_installed()
-                            for _x in _recs_all:
-                                if _x.get("bundle") == _b_raw:
-                                    _x["disabled"] = False
-                            save_installed(_recs_all)
-                            if _appdata_for(_b_raw):
-                                _miniapp_job_set(_jid_l, "running", "💾 Restoring data...", pct=88)
-                                try:
-                                    _appdata_restore_thread(None, _b_raw, 0)
-                                except Exception:
-                                    pass
+                                if _appdata_for(_b_raw):
+                                    _miniapp_job_set(_jid_l, "running", "💾 Restoring data...", pct=84)
+                                    try:
+                                        _appdata_restore_thread(None, _b_raw, 0)
+                                    except Exception:
+                                        pass
+                            elif MINIS_MODE and _want_jit:
+                                _miniapp_job_set(_jid_l, "running", "📶 Connecting to iPhone...", pct=30)
+                                _ensure_tunnel_ready(10.0)
+                            if _want_jit:
+                                _miniapp_job_set(_jid_l, "running", "⚡ Enabling JIT for " + _t_l + "...", pct=90)
+                                _jit_res = _minis_enable_jit(_b_raw)
+                                if not _jit_res.get("ok"):
+                                    raise RuntimeError(_jit_res.get("text") or "JIT failed")
                             _sch = _resolve_url_scheme(_rec_l)
                             if _jid_l in _MINIAPP_JOBS:
                                 _MINIAPP_JOBS[_jid_l]["scheme"] = (_sch + "://") if _sch else ""
@@ -8536,6 +8641,8 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
         if _path.startswith("/launch/"):
             import urllib.parse as _up_lh, html as _hl_lh
             _b_raw = _up_lh.unquote(_path[len("/launch/"):])
+            _qs_lh = _up_lh.parse_qs(urllib.parse.urlparse(self.path).query)
+            _jit_lh = (_qs_lh.get("jit") or [""])[0] == "1"
             _rec_lh = next((r for r in load_installed() if r.get("bundle") == _b_raw), None)
             _t_lh = _hl_lh.escape((_rec_lh or {}).get("title") or _b_raw)
             _b_esc = _hl_lh.escape(_b_raw)
@@ -8561,13 +8668,14 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
 </div>
 <script>
 var b=''' + json.dumps(_b_raw) + ''';
+var jq=''' + ('"?jit=1"' if _jit_lh else '""') + ''';
 var st=document.getElementById('st'),fl=document.getElementById('fl'),ob=document.getElementById('ob');
 function finish(r){
   fl.style.width='100%';
   st.textContent=r.text||'Ready!';
   if(r.scheme){ ob.href=r.scheme; ob.style.display='block'; setTimeout(function(){ location.href=r.scheme; },250); }
 }
-fetch('/launch-api/'+encodeURIComponent(b)).then(function(r){return r.json();}).then(function(r){
+fetch('/launch-api/'+encodeURIComponent(b)+jq).then(function(r){return r.json();}).then(function(r){
   if(r.status==='done'){ finish(r); return; }
   if(r.status==='started'&&r.job){
     var tm=setInterval(function(){
@@ -11709,7 +11817,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.02.4"
+SIDEBOT_VERSION = "2026.12.02.5"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
