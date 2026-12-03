@@ -11866,7 +11866,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.03.3"
+SIDEBOT_VERSION = "2026.12.03.4"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12093,6 +12093,58 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     return (_r.returncode == 0), _out
                 except Exception as _e:
                     return False, str(_e)
+
+            if _action == "tool_tailcat":
+                import re as _tcre
+                _sub = str(cmd.get("sub") or "status").strip()
+                _tc_bin = os.path.join(BASE_DIR, "tailcat")
+                global _tailcat_proc, _tailcat_addr
+                if "_tailcat_proc" not in globals():
+                    _tailcat_proc = None
+                    _tailcat_addr = ""
+                if _sub == "stop":
+                    if _tailcat_proc is not None:
+                        try:
+                            _tailcat_proc.terminate()
+                        except Exception:
+                            pass
+                        _tailcat_proc = None
+                    _tailcat_addr = ""
+                    return {"ok": True, "running": False, "addr": "", "text": "🛑 Tailcat зупинено"}
+                if _sub == "start":
+                    if _tailcat_proc is not None and _tailcat_proc.poll() is None and _tailcat_addr:
+                        return {"ok": True, "running": True, "addr": _tailcat_addr, "text": "🐈 " + _tailcat_addr}
+                    if not os.path.isfile(_tc_bin):
+                        return {"ok": False, "text": "❌ Бінарник tailcat не знайдено"}
+                    try:
+                        os.chmod(_tc_bin, 0o755)
+                    except Exception:
+                        pass
+                    try:
+                        _tailcat_addr = ""
+                        _tailcat_proc = subprocess.Popen(
+                            [_tc_bin, "serve", str(MINIAPP_PORT)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
+                        )
+                        _deadline = time.time() + 8.0
+                        _buf = []
+                        while time.time() < _deadline and _tailcat_proc.poll() is None:
+                            _ln = _tailcat_proc.stdout.readline()
+                            if not _ln:
+                                time.sleep(0.1)
+                                continue
+                            _buf.append(_ln.strip())
+                            _m = _tcre.search(r"(tc[A-Za-z0-9_-]{20,})", _ln)
+                            if _m:
+                                _tailcat_addr = _m.group(1)
+                                break
+                        if _tailcat_addr:
+                            return {"ok": True, "running": True, "addr": _tailcat_addr, "text": "🐈 Адреса: " + _tailcat_addr}
+                        return {"ok": False, "running": False, "text": "❌ Не вдалося отримати адресу tailcat:\n" + "\n".join(_buf[-4:])}
+                    except Exception as _tce:
+                        return {"ok": False, "text": "❌ " + str(_tce)}
+                _alive = (_tailcat_proc is not None and _tailcat_proc.poll() is None)
+                return {"ok": True, "running": _alive, "addr": _tailcat_addr if _alive else "", "text": ("🐈 " + _tailcat_addr) if (_alive and _tailcat_addr) else "Вимкнено"}
 
             if _action in ("ha_list", "ha_read", "ha_write", "ha_delete"):
                 import base64 as _b64m
