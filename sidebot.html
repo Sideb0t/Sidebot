@@ -684,12 +684,14 @@
         </div>
         <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
           <div style="font-weight:700;font-size:13px">🐈 P2P-тунель (Tailcat)</div>
-          <div class="meta" style="margin:3px 0 7px">Відкриває доступ до SideBot (:8080) з ПК або іншого пристрою без акаунта Tailscale (тільки Minis).</div>
-          <div style="display:flex;gap:8px;margin-bottom:6px">
-            <button class="btn" id="tcStartBtn" style="margin:0;flex:1">▶ Старт Tailcat</button>
-            <button class="btn ghost" id="tcStopBtn" style="margin:0;width:auto;padding:8px 14px">■ Стоп</button>
+          <div class="meta" style="margin:3px 0 7px"><b>Web UI (:8080)</b> — відкрити SideBot у браузері ПК. <b>RSD (:49152)</b> — підключити <code>pymobiledevice3</code> з ПК (потрібен LocalDevVPN ON).</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+            <button class="btn" id="tcStartBtn" style="margin:0;flex:1;min-width:120px;font-size:12px;padding:8px 10px">▶ Web UI (:8080)</button>
+            <button class="btn ghost" id="tcRsdBtn" style="margin:0;flex:1;min-width:120px;font-size:12px;padding:8px 10px">🔌 RSD (:49152)</button>
+            <button class="btn ghost" id="tcStopBtn" style="margin:0;width:auto;padding:8px 12px;font-size:12px">■ Стоп</button>
           </div>
-          <pre id="tcOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(56,189,248,.24);border-radius:10px;padding:10px;font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-all;margin:0"></pre>
+          <pre id="tcOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(56,189,248,.24);border-radius:10px;padding:10px;font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-all;margin:0 0 6px"></pre>
+          <button class="btn ghost hidden" id="tcCopyBtn" style="margin:0;width:100%;font-size:12px;padding:7px">📋 Копіювати команду для ПК</button>
         </div>
         <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
           <div style="font-weight:700;font-size:13px" data-i18n="toolLocTitle">📍 Підміна GPS</div>
@@ -5921,25 +5923,36 @@ if(!S.loaded){ refreshState(); }
       }).join('');
     });
   }
+  var _tcLastCmd = '';
+  function _tcLaunch(sub, portHint){
+    var out = document.getElementById('tcOut'), cp = document.getElementById('tcCopyBtn');
+    if(out){ out.classList.remove('hidden'); out.textContent = '⏳ Запуск Tailcat...'; }
+    if(cp) cp.classList.add('hidden');
+    apiCmd({action:'tool_tailcat', sub:sub}, 20000).then(function(r){
+      if(!out) return;
+      out.classList.remove('hidden');
+      if(r && r.ok && r.addr){
+        var p = r.port || portHint || '8080';
+        _tcLastCmd = (p === '49152') ? ('tailcat -L 49152:127.0.0.1:49152 ' + r.addr) : ('tailcat ' + r.addr + ' ' + p);
+        out.textContent = '🐈 Адреса: ' + r.addr + '\nНа ПК:\n' + _tcLastCmd;
+        if(cp) cp.classList.remove('hidden');
+        toast('Tailcat запущено');
+      } else {
+        out.textContent = (r && r.text) || '❌ Не підтримується в цій збірці';
+      }
+    });
+  }
   document.addEventListener('click', function(ev){
-    if(ev.target && ev.target.id === 'tcStartBtn'){
-      var out = document.getElementById('tcOut');
-      if(out){ out.classList.remove('hidden'); out.textContent = '⏳ Запуск Tailcat...'; }
-      apiCmd({action:'tool_tailcat', sub:'start'}, 20000).then(function(r){
-        if(!out) return;
-        out.classList.remove('hidden');
-        if(r && r.ok && r.addr){
-          out.textContent = '🐈 Адреса: ' + r.addr + '\nНа ПК: tailcat ' + r.addr + ' 8080';
-          toast('Tailcat запущено');
-        } else {
-          out.textContent = (r && r.text) || '❌ Не підтримується в цій збірці';
-        }
-      });
+    if(ev.target && ev.target.id === 'tcStartBtn') _tcLaunch('start', '8080');
+    if(ev.target && ev.target.id === 'tcRsdBtn') _tcLaunch('start_rsd', '49152');
+    if(ev.target && ev.target.id === 'tcCopyBtn' && _tcLastCmd){
+      try{ navigator.clipboard.writeText(_tcLastCmd); toast('Скопійовано'); }catch(e){}
     }
     if(ev.target && ev.target.id === 'tcStopBtn'){
       apiCmd({action:'tool_tailcat', sub:'stop'}, 10000).then(function(r){
-        var out = document.getElementById('tcOut');
+        var out = document.getElementById('tcOut'), cp = document.getElementById('tcCopyBtn');
         if(out){ out.classList.remove('hidden'); out.textContent = (r && r.text) || '🛑 Зупинено'; }
+        if(cp) cp.classList.add('hidden');
       });
     }
     if(ev.target && ev.target.id === 'haOpenBtn') _haLoad('/Documents');

@@ -11866,7 +11866,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.03.4"
+SIDEBOT_VERSION = "2026.12.03.5"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12111,7 +12111,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         _tailcat_proc = None
                     _tailcat_addr = ""
                     return {"ok": True, "running": False, "addr": "", "text": "🛑 Tailcat зупинено"}
-                if _sub == "start":
+                if _sub in ("start", "start_rsd"):
                     if _tailcat_proc is not None and _tailcat_proc.poll() is None and _tailcat_addr:
                         return {"ok": True, "running": True, "addr": _tailcat_addr, "text": "🐈 " + _tailcat_addr}
                     if not os.path.isfile(_tc_bin):
@@ -12120,10 +12120,12 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         os.chmod(_tc_bin, 0o755)
                     except Exception:
                         pass
+                    _target = "49152:10.7.0.1:49152" if _sub == "start_rsd" else str(MINIAPP_PORT)
+                    _cport = "49152" if _sub == "start_rsd" else str(MINIAPP_PORT)
                     try:
                         _tailcat_addr = ""
                         _tailcat_proc = subprocess.Popen(
-                            [_tc_bin, "serve", str(MINIAPP_PORT)],
+                            [_tc_bin, "serve", _target],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
                         )
                         _deadline = time.time() + 8.0
@@ -12139,7 +12141,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                                 _tailcat_addr = _m.group(1)
                                 break
                         if _tailcat_addr:
-                            return {"ok": True, "running": True, "addr": _tailcat_addr, "text": "🐈 Адреса: " + _tailcat_addr}
+                            return {"ok": True, "running": True, "addr": _tailcat_addr, "port": _cport, "text": "🐈 Адреса: " + _tailcat_addr}
                         return {"ok": False, "running": False, "text": "❌ Не вдалося отримати адресу tailcat:\n" + "\n".join(_buf[-4:])}
                     except Exception as _tce:
                         return {"ok": False, "text": "❌ " + str(_tce)}
