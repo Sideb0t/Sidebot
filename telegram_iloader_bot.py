@@ -11866,7 +11866,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.03.1"
+SIDEBOT_VERSION = "2026.12.03.2"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12093,6 +12093,49 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     return (_r.returncode == 0), _out
                 except Exception as _e:
                     return False, str(_e)
+
+            if _action in ("ha_list", "ha_read", "ha_write", "ha_delete"):
+                import base64 as _b64m
+                _hb = str(cmd.get("bundle") or "").strip()
+                _hp = str(cmd.get("path") or "/Documents").strip()
+                if not _hb:
+                    return {"ok": False, "text": "❌ Вкажіть Bundle ID"}
+                try:
+                    from pymobiledevice3.lockdown import create_using_usbmux
+                    from pymobiledevice3.services.house_arrest import HouseArrestService
+                    _ld = None
+                    try:
+                        _ld = _pm3_connect()
+                    except Exception:
+                        _ld = create_using_usbmux()
+                    _ha = HouseArrestService(lockdown=_ld, bundle_id=_hb, documents_only=True)
+                    if _action == "ha_list":
+                        _names = [n for n in _ha.listdir(_hp) if n not in (".", "..", "")]
+                        _ents = []
+                        for _nm in _names:
+                            _fp = ("/" + _nm) if _hp == "/" else (_hp.rstrip("/") + "/" + _nm)
+                            _st = {}
+                            try:
+                                _st = _ha.stat(_fp) or {}
+                            except Exception:
+                                pass
+                            _is_d = (_st.get("st_ifmt") == "S_IFDIR")
+                            _sz = int(_st.get("st_size") or 0)
+                            _ents.append({"name": _nm, "path": _fp, "is_dir": _is_d, "size": _sz})
+                        _ents.sort(key=lambda x: (not x["is_dir"], x["name"]))
+                        return {"ok": True, "path": _hp, "entries": _ents}
+                    elif _action == "ha_read":
+                        _raw = _ha.get_file_contents(_hp)
+                        return {"ok": True, "b64": _b64m.b64encode(_raw).decode("ascii"), "size": len(_raw)}
+                    elif _action == "ha_write":
+                        _raw = _b64m.b64decode(str(cmd.get("b64") or ""))
+                        _ha.set_file_contents(_hp, _raw)
+                        return {"ok": True, "text": "✅ Файл записано"}
+                    elif _action == "ha_delete":
+                        _ha.rm(_hp)
+                        return {"ok": True, "text": "🗑️ Видалено"}
+                except Exception as _he:
+                    return {"ok": False, "text": "❌ " + str(_he)}
 
             if _action == "tool_diag":
                 _da = str(cmd.get("sub") or "info")
