@@ -11866,7 +11866,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis(1)"
+SIDEBOT_VERSION = "Sidebot 1.0 minis(2)"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12093,6 +12093,40 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     return (_r.returncode == 0), _out
                 except Exception as _e:
                     return False, str(_e)
+
+            if _action == "fetch_games_site":
+                import urllib.parse as _up, re as _gre, html as _gh
+                _u = str(cmd.get("url") or "").strip()
+                if not _u.startswith(("http://", "https://")):
+                    return {"ok": False, "text": "❌ Посилання має починатися з http:// або https://"}
+                try:
+                    _req = urllib.request.Request(_u, headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15"})
+                    with urllib.request.urlopen(_req, timeout=12) as _resp:
+                        _raw = _resp.read(300000).decode("utf-8", "ignore")
+                    _tm = _gre.search(r"<title[^>]*>(.*?)</title>", _raw, _gre.I | _gre.S)
+                    _ptitle = _gh.unescape(_tm.group(1)).strip() if _tm else _up.urlparse(_u).netloc
+                    _ptitle = _gre.sub(r"\s+", " ", _ptitle)[:60]
+                    _found = []
+                    _seen = set()
+                    for _m in _gre.finditer(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', _raw, _gre.I | _gre.S):
+                        _href = _m.group(1).strip()
+                        if not _href or _href.startswith(("#", "javascript:", "mailto:")):
+                            continue
+                        _full = _up.urljoin(_u, _href)
+                        _txt = _gre.sub(r"<[^>]+>", " ", _m.group(2))
+                        _txt = _gre.sub(r"\s+", " ", _gh.unescape(_txt)).strip()
+                        if len(_txt) < 3 or len(_txt) > 55 or _full in _seen:
+                            continue
+                        if any(k in _full.lower() for k in ("/game", "/play", "/app", "itch.io", "dos.zone", "quenq.com")):
+                            _seen.add(_full)
+                            _found.append({"name": _txt, "url": _full, "desc": _up.urlparse(_u).netloc, "cat": "custom"})
+                            if len(_found) >= 20:
+                                break
+                    if not _found:
+                        _found = [{"name": _ptitle or _u, "url": _u, "desc": _up.urlparse(_u).netloc, "cat": "custom"}]
+                    return {"ok": True, "games": _found, "title": _ptitle}
+                except Exception as _ge:
+                    return {"ok": False, "text": "❌ " + str(_ge)}
 
             if _action == "tool_tailcat":
                 import re as _tcre
