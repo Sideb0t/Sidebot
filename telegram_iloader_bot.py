@@ -9448,7 +9448,6 @@ fetch('/launch-api/'+encodeURIComponent(b)+jq).then(function(r){return r.json();
                     self.send_error(400, "bad url")
                     return True
                 _eu = html.escape(_u, quote=True)
-                _pu = "/game-proxy?url=" + urllib.parse.quote(_u, safe="")
                 _et = html.escape(_t, quote=True)
                 _page = (
                     '<!doctype html><html><head><meta charset="utf-8">'
@@ -9464,12 +9463,12 @@ fetch('/launch-api/'+encodeURIComponent(b)+jq).then(function(r){return r.json();
                     '.k{position:absolute;width:44px;height:44px;border-radius:14px;background:rgba(15,23,42,.62);border:1.5px solid rgba(255,255,255,.28);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);touch-action:none}'
                     '.k.on{background:rgba(59,130,246,.75);border-color:#93c5fd;transform:scale(.94)}'
                     '</style></head><body>'
-                    '<div id="bar"><button class="gb" onclick="history.back()">← Back</button>'
+                    '<div id="bar"><button class="gb" onclick="window.close();history.back()">← Back</button>'
                     '<div style="flex:1;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + _et + '</div>'
                     '<button class="gb" id="modeBtn">WASD</button>'
                     '<button class="gb" id="togBtn">Pad: ON</button>'
                     '<a class="gb" href="' + _eu + '" target="_blank" rel="noopener">Safari ↗</a></div>'
-                    '<iframe id="gf" src="' + _pu + '" allow="autoplay; fullscreen; gamepad"></iframe>'
+                    '<iframe id="gf" src="' + _eu + '" allow="autoplay; fullscreen; gamepad"></iframe>'
                     '<div id="pad">'
                     '<div class="dpad">'
                     '<div class="k" data-k="up" style="left:46px;top:0">▲</div>'
@@ -11962,7 +11961,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #4"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #5"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
