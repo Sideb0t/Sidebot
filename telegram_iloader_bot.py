@@ -9405,6 +9405,102 @@ fetch('/launch-api/'+encodeURIComponent(b)+jq).then(function(r){return r.json();
             if body:
                 self.wfile.write(_png)
             return True
+        if _path == "/game-proxy":
+            try:
+                _q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                _u = (_q.get("url") or [""])[0].strip()
+                if not _u.startswith(("http://", "https://")):
+                    self.send_error(400, "bad url")
+                    return True
+                _req = urllib.request.Request(_u, headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15"})
+                with urllib.request.urlopen(_req, timeout=12) as _resp:
+                    _ct = _resp.headers.get("Content-Type", "text/html; charset=utf-8")
+                    _raw = _resp.read(2 * 1024 * 1024)
+                if "html" in _ct.lower():
+                    _txt = _raw.decode("utf-8", "ignore")
+                    _base = '<base href="' + html.escape(_u, quote=True) + '">'
+                    if "<head>" in _txt.lower():
+                        _txt = re.sub(r"(<head[^>]*>)", r"\1" + _base, _txt, count=1, flags=re.I)
+                    else:
+                        _txt = _base + _txt
+                    _raw = _txt.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", _ct)
+                self.send_header("Content-Length", str(len(_raw)))
+                self.end_headers()
+                if body:
+                    self.wfile.write(_raw)
+            except Exception as _pe:
+                _err = ("<h3>Error: " + html.escape(str(_pe)) + "</h3>").encode("utf-8")
+                self.send_response(502)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(_err)))
+                self.end_headers()
+                if body:
+                    self.wfile.write(_err)
+            return True
+        if _path == "/game-play":
+            try:
+                _q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                _u = (_q.get("url") or [""])[0].strip()
+                _t = (_q.get("title") or ["Game"])[0].strip()[:40]
+                if not _u.startswith(("http://", "https://")):
+                    self.send_error(400, "bad url")
+                    return True
+                _eu = html.escape(_u, quote=True)
+                _pu = "/game-proxy?url=" + urllib.parse.quote(_u, safe="")
+                _et = html.escape(_t, quote=True)
+                _page = (
+                    '<!doctype html><html><head><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">'
+                    '<title>' + _et + '</title><style>'
+                    'html,body{margin:0;padding:0;width:100%;height:100%;background:#050814;color:#fff;font-family:-apple-system,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}'
+                    '#bar{position:fixed;top:0;left:0;right:0;height:44px;background:rgba(10,16,32,.88);backdrop-filter:blur(12px);display:flex;align-items:center;gap:8px;padding:0 10px;z-index:20;border-bottom:1px solid rgba(255,255,255,.1)}'
+                    '.gb{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}'
+                    'iframe{position:fixed;top:44px;left:0;width:100%;height:calc(100% - 44px);border:0;background:#000}'
+                    '#pad{position:fixed;inset:44px 0 0 0;pointer-events:none;z-index:15}'
+                    '.dpad{position:absolute;left:16px;bottom:22px;width:136px;height:136px;pointer-events:auto}'
+                    '.abtn{position:absolute;right:16px;bottom:22px;width:156px;height:136px;pointer-events:auto}'
+                    '.k{position:absolute;width:44px;height:44px;border-radius:14px;background:rgba(15,23,42,.62);border:1.5px solid rgba(255,255,255,.28);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);touch-action:none}'
+                    '.k.on{background:rgba(59,130,246,.75);border-color:#93c5fd;transform:scale(.94)}'
+                    '</style></head><body>'
+                    '<div id="bar"><button class="gb" onclick="history.back()">← Back</button>'
+                    '<div style="flex:1;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + _et + '</div>'
+                    '<button class="gb" id="modeBtn">WASD</button>'
+                    '<button class="gb" id="togBtn">Pad: ON</button>'
+                    '<a class="gb" href="' + _eu + '" target="_blank" rel="noopener">Safari ↗</a></div>'
+                    '<iframe id="gf" src="' + _pu + '" allow="autoplay; fullscreen; gamepad"></iframe>'
+                    '<div id="pad">'
+                    '<div class="dpad">'
+                    '<div class="k" data-k="up" style="left:46px;top:0">▲</div>'
+                    '<div class="k" data-k="left" style="left:0;top:46px">◄</div>'
+                    '<div class="k" data-k="right" style="left:92px;top:46px">►</div>'
+                    '<div class="k" data-k="down" style="left:46px;top:92px">▼</div>'
+                    '</div>'
+                    '<div class="abtn">'
+                    '<div class="k" data-k="space" style="right:0;bottom:0;width:58px;height:58px;border-radius:50%;background:rgba(59,130,246,.42)">SPC</div>'
+                    '<div class="k" data-k="shift" style="right:68px;bottom:8px;width:48px;height:48px;border-radius:50%">SHF</div>'
+                    '<div class="k" data-k="enter" style="right:10px;bottom:68px;width:48px;height:48px;border-radius:50%">ENT</div>'
+                    '<div class="k" data-k="e" style="right:68px;bottom:68px;width:48px;height:48px;border-radius:50%">E</div>'
+                    '</div></div>'
+                    '<script>'
+                    'var useWasd=true,padOn=true;'
+                    'var km={up:[["KeyW","w",87],["ArrowUp","ArrowUp",38]],down:[["KeyS","s",83],["ArrowDown","ArrowDown",40]],left:[["KeyA","a",65],["ArrowLeft","ArrowLeft",37]],right:[["KeyD","d",68],["ArrowRight","ArrowRight",39]],space:[["Space"," ",32],["Space"," ",32]],shift:[["ShiftLeft","Shift",16],["ShiftLeft","Shift",16]],enter:[["Enter","Enter",13],["Enter","Enter",13]],e:[["KeyE","e",69],["KeyE","e",69]]};'
+                    'function fire(id,type){var pair=km[id][useWasd?0:1];var opt={key:pair[1],code:pair[0],keyCode:pair[2],which:pair[2],bubbles:true,cancelable:true};try{var f=document.getElementById("gf");if(f&&f.contentWindow){f.contentWindow.focus();var d=f.contentDocument;var t=(d&&d.activeElement)||d||f.contentWindow;t.dispatchEvent(new KeyboardEvent(type,opt));f.contentWindow.dispatchEvent(new KeyboardEvent(type,opt));}}catch(e){}}'
+                    'document.querySelectorAll(".k").forEach(function(b){var k=b.getAttribute("data-k");b.addEventListener("pointerdown",function(e){e.preventDefault();b.classList.add("on");fire(k,"keydown");});function up(e){e.preventDefault();b.classList.remove("on");fire(k,"keyup");}b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("pointerleave",up);});'
+                    'document.getElementById("modeBtn").onclick=function(){useWasd=!useWasd;this.textContent=useWasd?"WASD":"ARROWS";};'
+                    'document.getElementById("togBtn").onclick=function(){padOn=!padOn;document.getElementById("pad").style.display=padOn?"block":"none";this.textContent=padOn?"Pad: ON":"Pad: OFF";};'
+                    '</script></body></html>'
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(_page)))
+                self.end_headers()
+                if body:
+                    self.wfile.write(_page)
+            except Exception as _ge:
+                self.send_error(500, str(_ge))
+            return True
         if _path.startswith("/appicon/"):
             # Real My Apps icons (2026-11-16, minis-appicons). The
             # page asks for /appicon/<bundle>.png?t=<launch token>:
@@ -11866,7 +11962,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis(2)"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #3"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
