@@ -11866,7 +11866,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.03.7"
+SIDEBOT_VERSION = "2026.12.02.29"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12094,103 +12094,6 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 except Exception as _e:
                     return False, str(_e)
 
-            if _action == "tool_tailcat":
-                import re as _tcre
-                _sub = str(cmd.get("sub") or "status").strip()
-                _tc_bin = os.path.join(BASE_DIR, "tailcat")
-                global _tailcat_proc, _tailcat_addr
-                if "_tailcat_proc" not in globals():
-                    _tailcat_proc = None
-                    _tailcat_addr = ""
-                if _sub == "stop":
-                    if _tailcat_proc is not None:
-                        try:
-                            _tailcat_proc.terminate()
-                        except Exception:
-                            pass
-                        _tailcat_proc = None
-                    _tailcat_addr = ""
-                    return {"ok": True, "running": False, "addr": "", "text": "🛑 Tailcat зупинено"}
-                if _sub in ("start", "start_rsd"):
-                    if _tailcat_proc is not None and _tailcat_proc.poll() is None and _tailcat_addr:
-                        return {"ok": True, "running": True, "addr": _tailcat_addr, "text": "🐈 " + _tailcat_addr}
-                    if not os.path.isfile(_tc_bin):
-                        return {"ok": False, "text": "❌ Бінарник tailcat не знайдено"}
-                    try:
-                        os.chmod(_tc_bin, 0o755)
-                    except Exception:
-                        pass
-                    _target = "49152:10.7.0.1:49152" if _sub == "start_rsd" else str(MINIAPP_PORT)
-                    _cport = "49152" if _sub == "start_rsd" else str(MINIAPP_PORT)
-                    try:
-                        _tailcat_addr = ""
-                        _tailcat_proc = subprocess.Popen(
-                            [_tc_bin, "serve", _target],
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
-                        )
-                        _deadline = time.time() + 8.0
-                        _buf = []
-                        while time.time() < _deadline and _tailcat_proc.poll() is None:
-                            _ln = _tailcat_proc.stdout.readline()
-                            if not _ln:
-                                time.sleep(0.1)
-                                continue
-                            _buf.append(_ln.strip())
-                            _m = _tcre.search(r"(tc[A-Za-z0-9_-]{20,})", _ln)
-                            if _m:
-                                _tailcat_addr = _m.group(1)
-                                break
-                        if _tailcat_addr:
-                            return {"ok": True, "running": True, "addr": _tailcat_addr, "port": _cport, "text": "🐈 Адреса: " + _tailcat_addr}
-                        return {"ok": False, "running": False, "text": "❌ Не вдалося отримати адресу tailcat:\n" + "\n".join(_buf[-4:])}
-                    except Exception as _tce:
-                        return {"ok": False, "text": "❌ " + str(_tce)}
-                _alive = (_tailcat_proc is not None and _tailcat_proc.poll() is None)
-                return {"ok": True, "running": _alive, "addr": _tailcat_addr if _alive else "", "text": ("🐈 " + _tailcat_addr) if (_alive and _tailcat_addr) else "Вимкнено"}
-
-            if _action in ("ha_list", "ha_read", "ha_write", "ha_delete"):
-                import base64 as _b64m
-                _hb = str(cmd.get("bundle") or "").strip()
-                _hp = str(cmd.get("path") or "/Documents").strip()
-                if not _hb:
-                    return {"ok": False, "text": "❌ Вкажіть Bundle ID"}
-                try:
-                    from pymobiledevice3.lockdown import create_using_usbmux
-                    from pymobiledevice3.services.house_arrest import HouseArrestService
-                    _ld = None
-                    try:
-                        _ld = _pm3_connect()
-                    except Exception:
-                        _ld = create_using_usbmux()
-                    _ha = HouseArrestService(lockdown=_ld, bundle_id=_hb, documents_only=True)
-                    if _action == "ha_list":
-                        _names = [n for n in _ha.listdir(_hp) if n not in (".", "..", "")]
-                        _ents = []
-                        for _nm in _names:
-                            _fp = ("/" + _nm) if _hp == "/" else (_hp.rstrip("/") + "/" + _nm)
-                            _st = {}
-                            try:
-                                _st = _ha.stat(_fp) or {}
-                            except Exception:
-                                pass
-                            _is_d = (_st.get("st_ifmt") == "S_IFDIR")
-                            _sz = int(_st.get("st_size") or 0)
-                            _ents.append({"name": _nm, "path": _fp, "is_dir": _is_d, "size": _sz})
-                        _ents.sort(key=lambda x: (not x["is_dir"], x["name"]))
-                        return {"ok": True, "path": _hp, "entries": _ents}
-                    elif _action == "ha_read":
-                        _raw = _ha.get_file_contents(_hp)
-                        return {"ok": True, "b64": _b64m.b64encode(_raw).decode("ascii"), "size": len(_raw)}
-                    elif _action == "ha_write":
-                        _raw = _b64m.b64decode(str(cmd.get("b64") or ""))
-                        _ha.set_file_contents(_hp, _raw)
-                        return {"ok": True, "text": "✅ Файл записано"}
-                    elif _action == "ha_delete":
-                        _ha.rm(_hp)
-                        return {"ok": True, "text": "🗑️ Видалено"}
-                except Exception as _he:
-                    return {"ok": False, "text": "❌ " + str(_he)}
-
             if _action == "tool_diag":
                 _da = str(cmd.get("sub") or "info")
                 _fl = ["--reboot"] if _da == "reboot" else (["--shutdown"] if _da == "shutdown" else [])
@@ -12396,69 +12299,6 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 if _ok and os.path.isfile("/tmp/iphone-screen.png"):
                     return {"ok": True, "text": "📸 Скріншот готовий", "image": "/miniapp-screenshot?t=" + str(int(time.time()))}
                 return {"ok": False, "text": _out[-500:] or "screenshot failed"}
-
-            if _action == "tool_procs":
-                try:
-                    from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
-                    from pymobiledevice3.services.dvt.instruments.device_info import DeviceInfo
-                    _ld = _pm3_connect()
-                    with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
-                        _di = DeviceInfo(_dvt)
-                        _plist = _di.proclist() or []
-                        _rows = []
-                        for _p in _plist:
-                            if not isinstance(_p, dict):
-                                continue
-                            _pid = _p.get("pid")
-                            _nm = _p.get("name") or _p.get("execName") or "?"
-                            _is_app = bool(_p.get("isApplication"))
-                            if _is_app or len(_rows) < 40:
-                                _rows.append({"pid": _pid, "name": str(_nm), "app": _is_app})
-                        _rows.sort(key=lambda x: (not x["app"], x["name"].lower()))
-                        return {"ok": True, "procs": _rows[:60], "text": "📊 Процесів: %d" % len(_plist)}
-                except Exception as _pe:
-                    return {"ok": False, "text": "❌ " + str(_pe)}
-
-            if _action in ("tool_launch_app", "tool_kill_app"):
-                _bid = str(cmd.get("bundle") or "").strip()
-                _pid_raw = cmd.get("pid")
-                try:
-                    from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
-                    from pymobiledevice3.services.dvt.instruments.process_control import ProcessControl
-                    _ld = _pm3_connect()
-                    with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
-                        _pc = ProcessControl(_dvt)
-                        if _action == "tool_launch_app":
-                            if not _bid:
-                                return {"ok": False, "text": "❌ Вкажіть Bundle ID"}
-                            _npid = _pc.launch(_bid)
-                            return {"ok": True, "text": "🚀 Запущено %s (PID %s)" % (_bid, _npid)}
-                        else:
-                            if not _pid_raw:
-                                return {"ok": False, "text": "❌ Вкажіть PID"}
-                            _pc.kill(int(_pid_raw))
-                            return {"ok": True, "text": "🛑 Завершено PID %s" % _pid_raw}
-                except Exception as _ke:
-                    return {"ok": False, "text": "❌ " + str(_ke)}
-
-            if _action == "tool_net_cond":
-                _prof = str(cmd.get("profile") or "").strip()
-                try:
-                    from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
-                    from pymobiledevice3.services.dvt.instruments.condition_inducer import ConditionInducer
-                    _ld = _pm3_connect()
-                    with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
-                        _ci = ConditionInducer(_dvt)
-                        if _prof == "disable":
-                            _ci.clear()
-                            return {"ok": True, "text": "✅ Симуляцію мережі вимкнено"}
-                        if not _prof:
-                            _list = _ci.list() or []
-                            return {"ok": True, "profiles": _list, "text": "📶 Доступно профілів: %d" % len(_list)}
-                        _ci.set(_prof)
-                        return {"ok": True, "text": "📶 Увімкнено профіль: " + _prof}
-                except Exception as _ne:
-                    return {"ok": False, "text": "❌ " + str(_ne)}
 
         if _action == "pair_wifi":
             try:
