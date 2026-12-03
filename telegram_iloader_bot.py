@@ -11866,7 +11866,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "2026.12.03.5"
+SIDEBOT_VERSION = "2026.12.03.6"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12396,6 +12396,69 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 if _ok and os.path.isfile("/tmp/iphone-screen.png"):
                     return {"ok": True, "text": "📸 Скріншот готовий", "image": "/miniapp-screenshot?t=" + str(int(time.time()))}
                 return {"ok": False, "text": _out[-500:] or "screenshot failed"}
+
+            if _action == "tool_procs":
+                try:
+                    from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
+                    from pymobiledevice3.services.dvt.instruments.device_info import DeviceInfo
+                    _ld = _pm3_connect()
+                    with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
+                        _di = DeviceInfo(_dvt)
+                        _plist = _di.proclist() or []
+                        _rows = []
+                        for _p in _plist:
+                            if not isinstance(_p, dict):
+                                continue
+                            _pid = _p.get("pid")
+                            _nm = _p.get("name") or _p.get("execName") or "?"
+                            _is_app = bool(_p.get("isApplication"))
+                            if _is_app or len(_rows) < 40:
+                                _rows.append({"pid": _pid, "name": str(_nm), "app": _is_app})
+                        _rows.sort(key=lambda x: (not x["app"], x["name"].lower()))
+                        return {"ok": True, "procs": _rows[:60], "text": "📊 Процесів: %d" % len(_plist)}
+                except Exception as _pe:
+                    return {"ok": False, "text": "❌ " + str(_pe)}
+
+            if _action in ("tool_launch_app", "tool_kill_app"):
+                _bid = str(cmd.get("bundle") or "").strip()
+                _pid_raw = cmd.get("pid")
+                try:
+                    from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
+                    from pymobiledevice3.services.dvt.instruments.process_control import ProcessControl
+                    _ld = _pm3_connect()
+                    with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
+                        _pc = ProcessControl(_dvt)
+                        if _action == "tool_launch_app":
+                            if not _bid:
+                                return {"ok": False, "text": "❌ Вкажіть Bundle ID"}
+                            _npid = _pc.launch(_bid)
+                            return {"ok": True, "text": "🚀 Запущено %s (PID %s)" % (_bid, _npid)}
+                        else:
+                            if not _pid_raw:
+                                return {"ok": False, "text": "❌ Вкажіть PID"}
+                            _pc.kill(int(_pid_raw))
+                            return {"ok": True, "text": "🛑 Завершено PID %s" % _pid_raw}
+                except Exception as _ke:
+                    return {"ok": False, "text": "❌ " + str(_ke)}
+
+            if _action == "tool_net_cond":
+                _prof = str(cmd.get("profile") or "").strip()
+                try:
+                    from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
+                    from pymobiledevice3.services.dvt.instruments.condition_inducer import ConditionInducer
+                    _ld = _pm3_connect()
+                    with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
+                        _ci = ConditionInducer(_dvt)
+                        if _prof == "disable":
+                            _ci.clear()
+                            return {"ok": True, "text": "✅ Симуляцію мережі вимкнено"}
+                        if not _prof:
+                            _list = _ci.list() or []
+                            return {"ok": True, "profiles": _list, "text": "📶 Доступно профілів: %d" % len(_list)}
+                        _ci.set(_prof)
+                        return {"ok": True, "text": "📶 Увімкнено профіль: " + _prof}
+                except Exception as _ne:
+                    return {"ok": False, "text": "❌ " + str(_ne)}
 
         if _action == "pair_wifi":
             try:

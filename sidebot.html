@@ -694,6 +694,20 @@
           <button class="btn ghost hidden" id="tcCopyBtn" style="margin:0;width:100%;font-size:12px;padding:7px">📋 Копіювати команду для ПК</button>
         </div>
         <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
+          <div style="font-weight:700;font-size:13px">📊 Процеси (Launch / Kill) та 📶 Мережа</div>
+          <div class="meta" style="margin:3px 0 7px">Керування процесами iPhone та симуляція поганого звʼязку (ConditionInducer).</div>
+          <div style="display:flex;gap:6px;margin-bottom:6px">
+            <button class="btn" id="procsLoadBtn" style="margin:0;flex:1;font-size:12px;padding:8px 10px">📊 Список процесів</button>
+            <button class="btn ghost" id="netCondLoadBtn" style="margin:0;flex:1;font-size:12px;padding:8px 10px">📶 Профілі мережі</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:6px">
+            <input id="launchBidIn" type="text" placeholder="Bundle ID для запуску (напр. com.apple.Preferences)" style="flex:1;min-width:0;font-size:12px">
+            <button class="btn ghost" id="launchBidBtn" style="margin:0;width:auto;padding:8px 12px;font-size:12px">🚀 Launch</button>
+          </div>
+          <div id="netCondList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
+          <div id="procsList" style="display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto"></div>
+        </div>
+        <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
           <div style="font-weight:700;font-size:13px" data-i18n="toolLocTitle">📍 Підміна GPS</div>
           <div class="meta" style="margin:3px 0 7px" data-i18n="toolLocDesc">Тимчасово задає будь-які координати на iPhone (для карт, ігор) до скидання.</div>
           <div style="display:flex;gap:6px;margin-bottom:6px">
@@ -5943,6 +5957,54 @@ if(!S.loaded){ refreshState(); }
     });
   }
   document.addEventListener('click', function(ev){
+    if(ev.target && ev.target.id === 'procsLoadBtn'){
+      var pl = document.getElementById('procsList');
+      if(pl) pl.innerHTML = '<div class="meta">⏳ Читаю процеси...</div>';
+      apiCmd({action:'tool_procs'}, 25000).then(function(r){
+        if(!pl) return;
+        if(!r || !r.ok){ pl.innerHTML = '<div class="meta">'+esc((r&&r.text)||'❌ Помилка')+'</div>'; return; }
+        pl.innerHTML = (r.procs||[]).map(function(p){
+          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.04);font-size:12px">'
+            + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(p.app?'📱 ':'⚙️ ')+esc(p.name)+' <span class="meta">('+p.pid+')</span></span>'
+            + '<button type="button" class="proc-kill-btn" data-pid="'+p.pid+'" style="background:rgba(239,68,68,.18);border:0;color:#fca5a5;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">Kill</button>'
+            + '</div>';
+        }).join('');
+      });
+    }
+    var kb = ev.target && ev.target.closest && ev.target.closest('.proc-kill-btn');
+    if(kb){
+      apiCmd({action:'tool_kill_app', pid:kb.getAttribute('data-pid')}, 15000).then(function(r){
+        toast((r&&r.text)||'OK', !(r&&r.ok));
+        if(r&&r.ok && kb.parentNode) kb.parentNode.remove();
+      });
+    }
+    if(ev.target && ev.target.id === 'launchBidBtn'){
+      var bid = (document.getElementById('launchBidIn')||{}).value || '';
+      apiCmd({action:'tool_launch_app', bundle:bid.trim()}, 15000).then(function(r){
+        toast((r&&r.text)||'OK', !(r&&r.ok));
+      });
+    }
+    if(ev.target && ev.target.id === 'netCondLoadBtn'){
+      var nl = document.getElementById('netCondList');
+      if(nl) nl.innerHTML = '<div class="meta">⏳ ...</div>';
+      apiCmd({action:'tool_net_cond'}, 20000).then(function(r){
+        if(!nl) return;
+        if(!r || !r.ok){ nl.innerHTML = '<div class="meta">'+esc((r&&r.text)||'❌ Помилка')+'</div>'; return; }
+        var btns = ['<button type="button" class="net-prof-btn" data-prof="disable" style="padding:5px 10px;border-radius:999px;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.4);color:#fca5a5;font-size:11px;cursor:pointer">Скинути</button>'];
+        (r.profiles||[]).forEach(function(pr){
+          var id = (typeof pr === 'string') ? pr : (pr.identifier || pr.name || JSON.stringify(pr));
+          var nm = (typeof pr === 'string') ? pr : (pr.name || pr.identifier || id);
+          btns.push('<button type="button" class="net-prof-btn" data-prof="'+esc(id)+'" style="padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:11px;cursor:pointer">'+esc(nm)+'</button>');
+        });
+        nl.innerHTML = btns.join('');
+      });
+    }
+    var np = ev.target && ev.target.closest && ev.target.closest('.net-prof-btn');
+    if(np){
+      apiCmd({action:'tool_net_cond', profile:np.getAttribute('data-prof')}, 15000).then(function(r){
+        toast((r&&r.text)||'OK', !(r&&r.ok));
+      });
+    }
     if(ev.target && ev.target.id === 'tcStartBtn') _tcLaunch('start', '8080');
     if(ev.target && ev.target.id === 'tcRsdBtn') _tcLaunch('start_rsd', '49152');
     if(ev.target && ev.target.id === 'tcCopyBtn' && _tcLastCmd){
