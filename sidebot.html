@@ -776,7 +776,7 @@
             <div style="display:flex;gap:6px">
               <button class="btn" id="tapdPlayBtn" style="margin:0;flex:1;font-size:12px;padding:8px 10px" data-i18n="tapdPlayBtn">▶ Старт</button>
               <button class="btn ghost" id="tapdStopBtn" style="margin:0;width:auto;padding:8px 12px;font-size:12px" data-i18n="tapdStopBtn">■ Стоп</button>
-              <button class="btn ghost" id="tapdClearBtn" style="margin:0;width:auto;padding:8px 12px;font-size:12px" data-i18n="tapdClearBtn">Очистити</button>
+              <button class="btn ghost" id="tapdPickPhotoBtn" style="margin:0;width:auto;padding:8px 12px;font-size:12px" data-i18n="tapdPhotoBtn">📷 Фото</button><input id="tapdPickPhotoIn" type="file" accept="image/*" class="hidden"><button class="btn ghost" id="tapdClearBtn" style="margin:0;width:auto;padding:8px 12px;font-size:12px" data-i18n="tapdClearBtn">Очистити</button>
             </div>
           </div>
         </div>
@@ -1068,7 +1068,7 @@ en: {
   toolScrTitle:"📸 iPhone Screenshot", toolScrDesc:"Captures a PNG screenshot from your iPhone over the tunnel and shows it below.", toolScrBtn:"Capture",
   tapdTitle:"👆 Autoclicker (tapd)", tapdDesc:"Taps, drags and hardware buttons on the iPhone by screen percentage over the RSD tunnel. Run Check first; if DDI is missing press DDI, then Screenshot to calibrate.",
   tapdCheckBtn:"Check", tapdDdiBtn:"DDI", tapdShotBtn:"Screenshot", tapdTapBtn:"Tap", tapdBtnGo:"Press", tapdPhXY:"%",
-  tapdDragLbl:"Drag from X1,Y1 to X2,Y2", tapdDragBtn:"Drag", tapdCopyBtn:"Log / Fehler kopieren", tapdRecHint:"Screenshot machen und antippen — Punkte 1, 2, 3… werden gespeichert", tapdRepPh:"Wdh. (0=∞)", tapdIntPh:"Intervall ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stopp", tapdClearBtn:"Leeren", tapdCopyBtn:"Copy log / error", tapdRecHint:"Take a Screenshot and tap on it — points 1, 2, 3… record automatically", tapdRepPh:"Repeats (0=∞)", tapdIntPh:"Interval ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stop", tapdClearBtn:"Clear",
+  tapdDragLbl:"Drag from X1,Y1 to X2,Y2", tapdDragBtn:"Drag", tapdCopyBtn:"Log / Fehler kopieren", tapdRecHint:"Screenshot machen und antippen — Punkte 1, 2, 3… werden gespeichert", tapdRepPh:"Wdh. (0=∞)", tapdIntPh:"Intervall ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stopp", tapdClearBtn:"Leeren", tapdPhotoBtn:"📷 Foto", tapdCopyBtn:"Copy log / error", tapdRecHint:"Take a Screenshot and tap on it — points 1, 2, 3… record automatically", tapdRepPh:"Repeats (0=∞)", tapdIntPh:"Interval ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stop", tapdClearBtn:"Clear", tapdPhotoBtn:"📷 Photo",
   signOptsBtn:"⚙️ Sign options…", backupRestore:"Backup & Restore",
   deleteBtn:"Delete", removeRecordBtn:"Remove record only",
   delTitle:'Delete "%s"?', delBody:"The bot uninstalls the app from the phone and deletes its record and files. This cannot be undone.",
@@ -1238,7 +1238,7 @@ uk: {
   toolScrTitle:"📸 Скріншот iPhone", toolScrDesc:"Робить знімок екрана iPhone по тунелю та показує його прямо тут.", toolScrBtn:"Зробити",
   tapdTitle:"👆 Автоклікер (tapd)", tapdDesc:"Тапи, драги й кнопки на iPhone за координатами (% екрана) через RSD-тунель. Спочатку Check; якщо DDI немає — DDI, потім Скріншот для калібрування.",
   tapdCheckBtn:"Перевірити", tapdDdiBtn:"DDI", tapdShotBtn:"Скріншот", tapdTapBtn:"Тап", tapdBtnGo:"Натиснути", tapdPhXY:"%",
-  tapdDragLbl:"Драг від X1,Y1 до X2,Y2", tapdDragBtn:"Драг", tapdCopyBtn:"Копировать лог / ошибку", tapdRecHint:"Сделай Скриншот и тапай по картинке — точки 1, 2, 3… запишутся сами", tapdRepPh:"Повторы (0=∞)", tapdIntPh:"Интервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистить", tapdCopyBtn:"Копіювати лог / помилку", tapdRecHint:"Зроби Скріншот і тапай по картинці — точки 1, 2, 3… запишуться самі", tapdRepPh:"Повтори (0=∞)", tapdIntPh:"Інтервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистити",
+  tapdDragLbl:"Драг від X1,Y1 до X2,Y2", tapdDragBtn:"Драг", tapdCopyBtn:"Копировать лог / ошибку", tapdRecHint:"Сделай Скриншот и тапай по картинке — точки 1, 2, 3… запишутся сами", tapdRepPh:"Повторы (0=∞)", tapdIntPh:"Интервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистить", tapdPhotoBtn:"📷 Фото", tapdCopyBtn:"Копіювати лог / помилку", tapdRecHint:"Зроби Скріншот і тапай по картинці — точки 1, 2, 3… запишуться самі", tapdRepPh:"Повтори (0=∞)", tapdIntPh:"Інтервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистити", tapdPhotoBtn:"📷 Фото",
   signOptsBtn:"⚙️ Параметри підпису…", backupRestore:"Бекап і відновлення",
   deleteBtn:"Видалити", removeRecordBtn:"Лише запис",
   delTitle:"Видалити «%s»?", delBody:"Бот зніме додаток з телефона і видалить його запис і файли. Скасувати це не можна.",
@@ -5407,6 +5407,22 @@ if(!S.loaded){ refreshState(); }
     });
     b('tapdStopBtn', function(e){ runSbTool('tool_tapd', {sub:'stop'}, e); });
     b('tapdClearBtn', function(){ _tapdSteps = []; renderTapdPins(); });
+    b('tapdPickPhotoBtn', function(){ var _pi=document.getElementById('tapdPickPhotoIn'); if(_pi) _pi.click(); });
+    var _tpi = document.getElementById('tapdPickPhotoIn');
+    if(_tpi){
+      _tpi.addEventListener('change', function(){
+        var f = _tpi.files && _tpi.files[0];
+        if(!f) return;
+        var rd = new FileReader();
+        rd.onload = function(){
+          var im = document.getElementById('tapdImg');
+          var sw = document.getElementById('tapdShotWrap');
+          if(im){ im.src = rd.result; im.classList.remove('hidden'); }
+          if(sw){ sw.classList.remove('hidden'); }
+        };
+        rd.readAsDataURL(f);
+      });
+    }
     b('tapdDdiBtn', function(e){ runSbTool('tool_tapd', {sub:'ddi'}, e); });
     b('tapdShotBtn', function(e){ runSbTool('tool_tapd', {sub:'shot'}, e); });
     b('tapdTapBtn', function(e){
