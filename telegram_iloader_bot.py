@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #16"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #17"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12749,6 +12749,70 @@ def _miniapp_api_dispatch(cmd, chat_id):
                             "image": "/miniapp-tapd-shot?t=" + str(int(time.time())),
                             "path": _sp}
                 return {"ok": False, "text": _out or "❌ Не вдалося зробити скріншот"}
+
+            if _sub == "stop":
+                _rp = globals().get("_TAPD_RUN_PROC")
+                if _rp is not None:
+                    try:
+                        _rp.terminate()
+                        _rp.wait(timeout=3)
+                    except Exception:
+                        try:
+                            _rp.kill()
+                        except Exception:
+                            pass
+                    globals()["_TAPD_RUN_PROC"] = None
+                    _tapd_log("run stopped by user")
+                    return {"ok": True, "text": "⏹ Відтворення сценарію зупинено"}
+                return {"ok": True, "text": "⏹ Активного сценарію немає"}
+
+            if _sub == "run":
+                _steps = cmd.get("steps") or []
+                if not isinstance(_steps, list) or not _steps:
+                    return {"ok": False, "text": "❌ Немає записаних кроків. Натисни Скріншот і тапни по точках."}
+                try:
+                    _rep = int(cmd.get("repeat", 1))
+                except Exception:
+                    _rep = 1
+                _rep = max(0, min(10000, _rep))
+                try:
+                    _ims = int(cmd.get("interval_ms", 1500))
+                except Exception:
+                    _ims = 1500
+                _ims = max(200, min(60000, _ims))
+                _lines = []
+                for _st in _steps[:200]:
+                    try:
+                        _sx = max(0.0, min(100.0, float(_st.get("x", 50))))
+                        _sy = max(0.0, min(100.0, float(_st.get("y", 50))))
+                        _lines.append("tap %g %g" % (_sx, _sy))
+                    except Exception:
+                        pass
+                if not _lines:
+                    return {"ok": False, "text": "❌ Невірний формат кроків"}
+                _old = globals().get("_TAPD_RUN_PROC")
+                if _old is not None:
+                    try:
+                        _old.terminate()
+                    except Exception:
+                        pass
+                _sc_path = "/tmp/tapd_scenario.txt"
+                with open(_sc_path, "w", encoding="utf-8") as _sf:
+                    _sf.write("\n".join(_lines) + "\n")
+                _cmd = _tp_base + ["run", _sc_path, "--repeat", str(_rep), "--interval-ms", str(_ims)]
+                _proc = subprocess.Popen(_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=_tp_env)
+                globals()["_TAPD_RUN_PROC"] = _proc
+                _tapd_log("run started steps=%d repeat=%d interval=%dms" % (len(_lines), _rep, _ims))
+                def _watch_run(_pr):
+                    try:
+                        _out_r, _ = _pr.communicate(timeout=3600)
+                        _tapd_log("run finished rc=%s\n%s" % (_pr.returncode, (_out_r or "")[-1000:]))
+                    except Exception as _we:
+                        _tapd_log("run watch err: " + str(_we))
+                    if globals().get("_TAPD_RUN_PROC") is _pr:
+                        globals()["_TAPD_RUN_PROC"] = None
+                threading.Thread(target=_watch_run, args=(_proc,), daemon=True).start()
+                return {"ok": True, "text": "▶ Запущено %d тап(ів) · повторів: %s · інтервал %d мс" % (len(_lines), "∞" if _rep == 0 else str(_rep), _ims)}
 
             return {"ok": False, "text": "❌ tapd: невідома підкоманда «%s»" % _sub}
 

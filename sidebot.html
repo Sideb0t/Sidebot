@@ -763,7 +763,22 @@
           </details>
           <pre id="tapdOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(56,189,248,.24);border-radius:10px;padding:10px;font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin:0"></pre>
           <button class="btn ghost hidden" id="tapdCopyLogBtn" style="margin:6px 0 0;width:100%;font-size:12px;padding:7px" data-i18n="tapdCopyBtn">Копіювати лог / помилку</button>
-          <img id="tapdImg" class="hidden" style="width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.14);margin-top:6px" alt="tapd screenshot">
+          <div id="tapdShotWrap" class="hidden" style="position:relative;margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid rgba(56,189,248,.32);touch-action:manipulation">
+            <img id="tapdImg" class="hidden" style="width:100%;display:block;cursor:crosshair" alt="tapd screenshot">
+            <div id="tapdPins" style="position:absolute;inset:0;pointer-events:none"></div>
+          </div>
+          <div id="tapdRecBar" style="margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)">
+            <div id="tapdRecInfo" style="font-size:11px;color:var(--gray);margin-bottom:6px" data-i18n="tapdRecHint">Зроби Скріншот і тапай по картинці — точки 1, 2, 3… запишуться самі</div>
+            <div style="display:flex;gap:6px;margin-bottom:6px">
+              <input id="tapdRepIn" type="text" inputmode="numeric" value="1" placeholder="Повтори (0=∞)" data-i18n-ph="tapdRepPh" style="flex:1;min-width:0;font-size:12px;text-align:center;padding:7px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff">
+              <input id="tapdIntIn" type="text" inputmode="numeric" value="1500" placeholder="Інтервал мс" data-i18n-ph="tapdIntPh" style="flex:1;min-width:0;font-size:12px;text-align:center;padding:7px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff">
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn" id="tapdPlayBtn" style="margin:0;flex:1;font-size:12px;padding:8px 10px" data-i18n="tapdPlayBtn">▶ Старт</button>
+              <button class="btn ghost" id="tapdStopBtn" style="margin:0;width:auto;padding:8px 12px;font-size:12px" data-i18n="tapdStopBtn">■ Стоп</button>
+              <button class="btn ghost" id="tapdClearBtn" style="margin:0;width:auto;padding:8px 12px;font-size:12px" data-i18n="tapdClearBtn">Очистити</button>
+            </div>
+          </div>
         </div>
         <pre id="sbToolOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin:0"></pre>
         <img id="sbToolImg" class="hidden" style="width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.14)" alt="iPhone Screenshot">
@@ -1053,7 +1068,7 @@ en: {
   toolScrTitle:"📸 iPhone Screenshot", toolScrDesc:"Captures a PNG screenshot from your iPhone over the tunnel and shows it below.", toolScrBtn:"Capture",
   tapdTitle:"👆 Autoclicker (tapd)", tapdDesc:"Taps, drags and hardware buttons on the iPhone by screen percentage over the RSD tunnel. Run Check first; if DDI is missing press DDI, then Screenshot to calibrate.",
   tapdCheckBtn:"Check", tapdDdiBtn:"DDI", tapdShotBtn:"Screenshot", tapdTapBtn:"Tap", tapdBtnGo:"Press", tapdPhXY:"%",
-  tapdDragLbl:"Drag from X1,Y1 to X2,Y2", tapdDragBtn:"Drag", tapdCopyBtn:"Log / Fehler kopieren", tapdCopyBtn:"Copy log / error",
+  tapdDragLbl:"Drag from X1,Y1 to X2,Y2", tapdDragBtn:"Drag", tapdCopyBtn:"Log / Fehler kopieren", tapdRecHint:"Screenshot machen und antippen — Punkte 1, 2, 3… werden gespeichert", tapdRepPh:"Wdh. (0=∞)", tapdIntPh:"Intervall ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stopp", tapdClearBtn:"Leeren", tapdCopyBtn:"Copy log / error", tapdRecHint:"Take a Screenshot and tap on it — points 1, 2, 3… record automatically", tapdRepPh:"Repeats (0=∞)", tapdIntPh:"Interval ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stop", tapdClearBtn:"Clear",
   signOptsBtn:"⚙️ Sign options…", backupRestore:"Backup & Restore",
   deleteBtn:"Delete", removeRecordBtn:"Remove record only",
   delTitle:'Delete "%s"?', delBody:"The bot uninstalls the app from the phone and deletes its record and files. This cannot be undone.",
@@ -1223,7 +1238,7 @@ uk: {
   toolScrTitle:"📸 Скріншот iPhone", toolScrDesc:"Робить знімок екрана iPhone по тунелю та показує його прямо тут.", toolScrBtn:"Зробити",
   tapdTitle:"👆 Автоклікер (tapd)", tapdDesc:"Тапи, драги й кнопки на iPhone за координатами (% екрана) через RSD-тунель. Спочатку Check; якщо DDI немає — DDI, потім Скріншот для калібрування.",
   tapdCheckBtn:"Перевірити", tapdDdiBtn:"DDI", tapdShotBtn:"Скріншот", tapdTapBtn:"Тап", tapdBtnGo:"Натиснути", tapdPhXY:"%",
-  tapdDragLbl:"Драг від X1,Y1 до X2,Y2", tapdDragBtn:"Драг", tapdCopyBtn:"Копировать лог / ошибку", tapdCopyBtn:"Копіювати лог / помилку",
+  tapdDragLbl:"Драг від X1,Y1 до X2,Y2", tapdDragBtn:"Драг", tapdCopyBtn:"Копировать лог / ошибку", tapdRecHint:"Сделай Скриншот и тапай по картинке — точки 1, 2, 3… запишутся сами", tapdRepPh:"Повторы (0=∞)", tapdIntPh:"Интервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистить", tapdCopyBtn:"Копіювати лог / помилку", tapdRecHint:"Зроби Скріншот і тапай по картинці — точки 1, 2, 3… запишуться самі", tapdRepPh:"Повтори (0=∞)", tapdIntPh:"Інтервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистити",
   signOptsBtn:"⚙️ Параметри підпису…", backupRestore:"Бекап і відновлення",
   deleteBtn:"Видалити", removeRecordBtn:"Лише запис",
   delTitle:"Видалити «%s»?", delBody:"Бот зніме додаток з телефона і видалить його запис і файли. Скасувати це не можна.",
@@ -5359,6 +5374,39 @@ if(!S.loaded){ refreshState(); }
     b('tlScrBtn', function(e){ runSbTool('tool_screenshot', {}, e); });
     b('tapdCheckBtn', function(e){ runSbTool('tool_tapd', {sub:'check'}, e); });
     b('tapdCopyLogBtn', function(){ var _to=document.getElementById('tapdOut'); var _t=_to?(_to.textContent||''):''; if(_t && navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(_t).then(function(){ toast(T('copied')||'Copied'); }).catch(function(){ toast(_t.slice(0,80)); }); } });
+    var _tapdSteps = [];
+    function renderTapdPins(){
+      var pins = document.getElementById('tapdPins');
+      var info = document.getElementById('tapdRecInfo');
+      if(pins){
+        pins.innerHTML = _tapdSteps.map(function(s, i){
+          return '<div style="position:absolute;left:'+s.x+'%;top:'+s.y+'%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:rgba(59,130,246,.92);border:2px solid #fff;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.5)">'+(i+1)+'</div>';
+        }).join('');
+      }
+      if(info){
+        info.textContent = _tapdSteps.length
+          ? (_l4('Записано точок: ','Записано точек: ','Punkte: ','Recorded taps: ') + _tapdSteps.length + ' (' + _tapdSteps.map(function(s,i){ return (i+1)+':'+s.x+'%,'+s.y+'%'; }).join(' · ') + ')')
+          : T('tapdRecHint');
+      }
+    }
+    var _tImg = document.getElementById('tapdImg');
+    if(_tImg){
+      _tImg.addEventListener('click', function(ev){
+        var r = _tImg.getBoundingClientRect();
+        if(!r.width || !r.height) return;
+        var px = Math.max(0, Math.min(100, +(((ev.clientX - r.left) / r.width) * 100).toFixed(1)));
+        var py = Math.max(0, Math.min(100, +(((ev.clientY - r.top) / r.height) * 100).toFixed(1)));
+        _tapdSteps.push({x: px, y: py});
+        renderTapdPins();
+      });
+    }
+    b('tapdPlayBtn', function(e){
+      var rep = parseInt((document.getElementById('tapdRepIn')||{}).value || '1', 10);
+      var ims = parseInt((document.getElementById('tapdIntIn')||{}).value || '1500', 10);
+      runSbTool('tool_tapd', {sub:'run', steps:_tapdSteps, repeat:isNaN(rep)?1:rep, interval_ms:isNaN(ims)?1500:ims}, e);
+    });
+    b('tapdStopBtn', function(e){ runSbTool('tool_tapd', {sub:'stop'}, e); });
+    b('tapdClearBtn', function(){ _tapdSteps = []; renderTapdPins(); });
     b('tapdDdiBtn', function(e){ runSbTool('tool_tapd', {sub:'ddi'}, e); });
     b('tapdShotBtn', function(e){ runSbTool('tool_tapd', {sub:'shot'}, e); });
     b('tapdTapBtn', function(e){
