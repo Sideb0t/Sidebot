@@ -767,7 +767,7 @@
               <input id="tapdAiGoal" type="text" placeholder="Що зробити на екрані? (напр. Натисни Далі)" data-i18n-ph="tapdAiGoalPh" style="font-size:12px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff">
               <div style="display:flex;gap:6px">
                 <input id="tapdAiKey" type="password" placeholder="API Key (Gemini / OpenAI)" data-i18n-ph="tapdAiKeyPh" style="flex:2;min-width:0;font-size:12px;padding:7px 9px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff">
-                <input id="tapdAiModel" type="text" value="gemini-2.5-flash" placeholder="Model" style="flex:1;min-width:0;font-size:12px;padding:7px 9px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff">
+                <input id="tapdAiModel" type="text" value="gemini-3.5-flash-lite" placeholder="Model" style="flex:1;min-width:0;font-size:12px;padding:7px 9px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff">
               </div>
               <div style="display:flex;gap:6px">
                 <input id="tapdAiSteps" type="text" inputmode="numeric" value="5" placeholder="Кроків" data-i18n-ph="tapdAiStepsPh" style="width:68px;font-size:12px;text-align:center;padding:7px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff">
@@ -5429,7 +5429,7 @@ if(!S.loaded){ refreshState(); }
     function showAiOut(t){ var o=document.getElementById('tapdAiOut'); if(o){ o.textContent=t; o.classList.remove('hidden'); } }
     b('tapdAiSaveBtn', function(e){
       var k=(document.getElementById('tapdAiKey')||{}).value||'';
-      var m=(document.getElementById('tapdAiModel')||{}).value||'gemini-2.5-flash';
+      var m=(document.getElementById('tapdAiModel')||{}).value||'gemini-3.5-flash-lite';
       apiPost('/miniapp-api', {action:'tool_tapd_ai', sub:'save_cfg', api_key:k, model:m, token:apiToken()}, 15000).then(function(r){
         showAiOut((r&&r.text)||'OK'); toast((r&&r.text)||'OK');
       });
@@ -5437,7 +5437,7 @@ if(!S.loaded){ refreshState(); }
     b('tapdAiStepBtn', function(e){
       var g=(document.getElementById('tapdAiGoal')||{}).value||'';
       var k=(document.getElementById('tapdAiKey')||{}).value||'';
-      var m=(document.getElementById('tapdAiModel')||{}).value||'gemini-2.5-flash';
+      var m=(document.getElementById('tapdAiModel')||{}).value||'gemini-3.5-flash-lite';
       showAiOut('⏳ AI аналізує скріншот…');
       apiPost('/miniapp-api', {action:'tool_tapd_ai', sub:'step', goal:g, api_key:k, model:m, token:apiToken()}, 90000).then(function(r){
         showAiOut((r&&r.text)||'OK');
@@ -5446,7 +5446,7 @@ if(!S.loaded){ refreshState(); }
     b('tapdAiRunBtn', function(e){
       var g=(document.getElementById('tapdAiGoal')||{}).value||'';
       var k=(document.getElementById('tapdAiKey')||{}).value||'';
-      var m=(document.getElementById('tapdAiModel')||{}).value||'gemini-2.5-flash';
+      var m=(document.getElementById('tapdAiModel')||{}).value||'gemini-3.5-flash-lite';
       var st=parseInt((document.getElementById('tapdAiSteps')||{}).value||'5',10)||5;
       showAiOut('🤖 Запуск…');
       apiPost('/miniapp-api', {action:'tool_tapd_ai', sub:'run', goal:g, api_key:k, model:m, steps:st, token:apiToken()}, 20000).then(function(r){

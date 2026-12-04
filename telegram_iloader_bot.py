@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #22"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #23"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12837,14 +12837,14 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 _c = _ai_load()
                 _k = str(_c.get("api_key") or "")
                 return {"ok": True, "has_key": bool(_k), "key_hint": (_k[:4] + "…" + _k[-4:]) if len(_k) > 10 else ("***" if _k else ""),
-                        "model": _c.get("model") or "gemini-2.5-flash",
+                        "model": _c.get("model") or "gemini-3.5-flash-lite",
                         "api_url": _c.get("api_url") or ""}
             if _sub == "save_cfg":
                 _c = _ai_load()
                 if cmd.get("api_key") is not None and str(cmd.get("api_key")).strip():
                     _c["api_key"] = str(cmd.get("api_key")).strip()
                 if cmd.get("model") is not None:
-                    _c["model"] = str(cmd.get("model") or "gemini-2.5-flash").strip()
+                    _c["model"] = str(cmd.get("model") or "gemini-3.5-flash-lite").strip()
                 if cmd.get("api_url") is not None:
                     _c["api_url"] = str(cmd.get("api_url") or "").strip()
                 _ai_save(_c)
@@ -12862,7 +12862,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 return {"ok": False, "text": "❌ Напиши завдання для AI (що натиснути або зробити)."}
             _c = _ai_load()
             _key = str(cmd.get("api_key") or _c.get("api_key") or "").strip()
-            _model = str(cmd.get("model") or _c.get("model") or "gemini-2.5-flash").strip()
+            _model = str(cmd.get("model") or _c.get("model") or "gemini-3.5-flash-lite").strip()
             _url = str(cmd.get("api_url") or _c.get("api_url") or "").strip()
             if not _key and not _url:
                 return {"ok": False, "text": "❌ Вкажи API-ключ (напр. безкоштовний Gemini з aistudio.google.com або OpenAI) і натисни Зберегти."}
