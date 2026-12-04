@@ -762,6 +762,7 @@
             </div>
           </details>
           <pre id="tapdOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(56,189,248,.24);border-radius:10px;padding:10px;font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin:0"></pre>
+          <button class="btn ghost hidden" id="tapdCopyLogBtn" style="margin:6px 0 0;width:100%;font-size:12px;padding:7px" data-i18n="tapdCopyBtn">Копіювати лог / помилку</button>
           <img id="tapdImg" class="hidden" style="width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.14);margin-top:6px" alt="tapd screenshot">
         </div>
         <pre id="sbToolOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin:0"></pre>
@@ -1052,7 +1053,7 @@ en: {
   toolScrTitle:"📸 iPhone Screenshot", toolScrDesc:"Captures a PNG screenshot from your iPhone over the tunnel and shows it below.", toolScrBtn:"Capture",
   tapdTitle:"👆 Autoclicker (tapd)", tapdDesc:"Taps, drags and hardware buttons on the iPhone by screen percentage over the RSD tunnel. Run Check first; if DDI is missing press DDI, then Screenshot to calibrate.",
   tapdCheckBtn:"Check", tapdDdiBtn:"DDI", tapdShotBtn:"Screenshot", tapdTapBtn:"Tap", tapdBtnGo:"Press", tapdPhXY:"%",
-  tapdDragLbl:"Drag from X1,Y1 to X2,Y2", tapdDragBtn:"Drag",
+  tapdDragLbl:"Drag from X1,Y1 to X2,Y2", tapdDragBtn:"Drag", tapdCopyBtn:"Log / Fehler kopieren", tapdCopyBtn:"Copy log / error",
   signOptsBtn:"⚙️ Sign options…", backupRestore:"Backup & Restore",
   deleteBtn:"Delete", removeRecordBtn:"Remove record only",
   delTitle:'Delete "%s"?', delBody:"The bot uninstalls the app from the phone and deletes its record and files. This cannot be undone.",
@@ -1206,7 +1207,7 @@ uk: {
   toolScrTitle:"📸 Скріншот iPhone", toolScrDesc:"Робить знімок екрана iPhone по тунелю та показує його прямо тут.", toolScrBtn:"Зробити",
   tapdTitle:"👆 Автоклікер (tapd)", tapdDesc:"Тапи, драги й кнопки на iPhone за координатами (% екрана) через RSD-тунель. Спочатку Check; якщо DDI немає — DDI, потім Скріншот для калібрування.",
   tapdCheckBtn:"Перевірити", tapdDdiBtn:"DDI", tapdShotBtn:"Скріншот", tapdTapBtn:"Тап", tapdBtnGo:"Натиснути", tapdPhXY:"%",
-  tapdDragLbl:"Драг від X1,Y1 до X2,Y2", tapdDragBtn:"Драг",
+  tapdDragLbl:"Драг від X1,Y1 до X2,Y2", tapdDragBtn:"Драг", tapdCopyBtn:"Копировать лог / ошибку", tapdCopyBtn:"Копіювати лог / помилку",
   signOptsBtn:"⚙️ Параметри підпису…", backupRestore:"Бекап і відновлення",
   deleteBtn:"Видалити", removeRecordBtn:"Лише запис",
   delTitle:"Видалити «%s»?", delBody:"Бот зніме додаток з телефона і видалить його запис і файли. Скасувати це не можна.",
@@ -5293,6 +5294,7 @@ if(!S.loaded){ refreshState(); }
     b('tlCrashBtn', function(e){ runSbTool('tool_crashes', {}, e); });
     b('tlScrBtn', function(e){ runSbTool('tool_screenshot', {}, e); });
     b('tapdCheckBtn', function(e){ runSbTool('tool_tapd', {sub:'check'}, e); });
+    b('tapdCopyLogBtn', function(){ var _to=document.getElementById('tapdOut'); var _t=_to?(_to.textContent||''):''; if(_t && navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(_t).then(function(){ toast(T('copied')||'Copied'); }).catch(function(){ toast(_t.slice(0,80)); }); } });
     b('tapdDdiBtn', function(e){ runSbTool('tool_tapd', {sub:'ddi'}, e); });
     b('tapdShotBtn', function(e){ runSbTool('tool_tapd', {sub:'shot'}, e); });
     b('tapdTapBtn', function(e){
@@ -6093,7 +6095,7 @@ if(!S.loaded){ refreshState(); }
   var _tcLastCmd = '';
   function _tcLaunch(sub, portHint){
     var out = document.getElementById('tcOut'), cp = document.getElementById('tcCopyBtn');
-    if(out){ out.classList.remove('hidden'); out.textContent = '⏳ Запуск Tailcat...'; }
+    if(out){ out.classList.remove('hidden'); if(out.id==='tapdOut'){ var _tcb=document.getElementById('tapdCopyLogBtn'); if(_tcb) _tcb.classList.remove('hidden'); } out.textContent = '⏳ Запуск Tailcat...'; }
     if(cp) cp.classList.add('hidden');
     apiCmd({action:'tool_tailcat', sub:sub}, 20000).then(function(r){
       if(!out) return;
