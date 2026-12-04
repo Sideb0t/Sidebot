@@ -12988,11 +12988,11 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _b64 = _ab64.b64encode(_imgf.read()).decode("ascii")
                 _prompt = (
                     "You control an iPhone screen. Coordinates x,y MUST be percentages from 0 to 100 (NOT 0..1000! Example: center is x=50, y=50; top-left is x=10, y=10). "
-                    "To enter text, first tap the text field to focus it, then use the \"type\" action with the exact text in \"text\" (works for Latin and Cyrillic/emoji; no need to tap on-screen keys). "
+                    "To enter text, first tap the text field to focus it, then use the \"type\" action with the exact text in \"text\" (works for Latin and Cyrillic/emoji; no need to tap on-screen keys); add \"enter\":true to submit the text with Enter (e.g. a search query or sending a message). "
                     "If the app or button you need is NOT on the current screen: swipe through the Home Screen pages with drag (e.g. x=85,y=50 to x=15,y=50 to go to the next page, the other way round for the previous one), or open Spotlight search on the Home Screen with drag from x=50,y=40 down to x=50,y=65 and then enter the app name via \"action\":\"type\" followed by a tap on the result. "
                     "User goal: " + _goal + ". Step #" + str(step_no) + ". "
                     "Reply ONLY with valid JSON (no markdown): "
-                    '{"action":"tap"|"drag"|"button"|"type"|"wait"|"done","x":50,"y":50,"x2":50,"y2":30,"button":"home","text":"text to type","reason":"short reason"}'
+                    '{"action":"tap"|"drag"|"button"|"type"|"wait"|"done","x":50,"y":50,"x2":50,"y2":30,"button":"home","text":"text to type","enter":false,"reason":"short reason"}'
                 )
                 import urllib.error as _auer
                 _raw_txt = ""
