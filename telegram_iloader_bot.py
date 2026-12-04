@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #24"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #25"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12897,7 +12897,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 with open(_sp, "rb") as _imgf:
                     _b64 = _ab64.b64encode(_imgf.read()).decode("ascii")
                 _prompt = (
-                    "You control an iPhone screen via percentages X (0..100 left-to-right) and Y (0..100 top-to-bottom). "
+                    "You control an iPhone screen. Coordinates x,y MUST be percentages from 0 to 100 (NOT 0..1000! Example: center is x=50, y=50; top-left is x=10, y=10). "
                     "User goal: " + _goal + ". Step #" + str(step_no) + ". "
                     "Reply ONLY with valid JSON (no markdown): "
                     '{"action":"tap"|"drag"|"button"|"wait"|"done","x":50,"y":50,"x2":50,"y2":30,"button":"home","reason":"short reason"}'
@@ -12905,6 +12905,15 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 import urllib.error as _auer
                 _raw_txt = ""
                 _key_clean = _key.strip()
+                def _urlopen_retry(_rq):
+                    for _att in range(3):
+                        try:
+                            return _aur.urlopen(_rq, timeout=45)
+                        except _auer.HTTPError as _he_r:
+                            if _he_r.code in (429, 503) and _att < 2:
+                                time.sleep(2.0)
+                                continue
+                            raise
                 try:
                     if (not _url and (_key_clean.startswith("AIza") or "gemini" in _model.lower())) or ("generativelanguage.googleapis.com" in _url):
                         _gurl = _url or ("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (_model, _key_clean))
@@ -12913,7 +12922,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                             "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024, "responseMimeType": "application/json"}
                         }).encode("utf-8")
                         _req = _aur.Request(_gurl, data=_body, headers={"Content-Type": "application/json"})
-                        with _aur.urlopen(_req, timeout=45) as _resp:
+                        with _urlopen_retry(_req) as _resp:
                             _rj = _ajs.loads(_resp.read().decode("utf-8", "ignore"))
                         _raw_txt = _rj["candidates"][0]["content"]["parts"][0]["text"]
                     else:
@@ -12941,7 +12950,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         if _key:
                             _hdrs["Authorization"] = "Bearer " + _key
                         _req = _aur.Request(_ourl, data=_body, headers=_hdrs)
-                        with _aur.urlopen(_req, timeout=45) as _resp:
+                        with _urlopen_retry(_req) as _resp:
                             _rj = _ajs.loads(_resp.read().decode("utf-8", "ignore"))
                         _raw_txt = _rj["choices"][0]["message"]["content"]
                 except _auer.HTTPError as _he:
@@ -12975,9 +12984,14 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _act["reason"] = "ok"
                 _kind = str(_act.get("action") or "wait").lower()
                 _why = str(_act.get("reason") or "")
+                def _pct(_val, _def=50.0):
+                    _v = float(_val if _val is not None else _def)
+                    if _v > 100.0:
+                        _v = _v / 10.0
+                    return max(0.0, min(100.0, _v))
                 if _kind == "tap":
-                    _x = max(0.0, min(100.0, float(_act.get("x", 50))))
-                    _y = max(0.0, min(100.0, float(_act.get("y", 50))))
+                    _x = _pct(_act.get("x", 50), 50.0)
+                    _y = _pct(_act.get("y", 50), 50.0)
                     subprocess.run(_tp_base + ["tap", "%g" % _x, "%g" % _y], capture_output=True, text=True, timeout=30, env=_tp_env)
                     return True, "tap", "🤖 Крок %d: Tap (%.1f%%, %.1f%%) — %s" % (step_no, _x, _y, _why)
                 if _kind == "drag":
