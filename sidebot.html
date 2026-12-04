@@ -724,6 +724,46 @@
           <div class="meta" style="margin:3px 0 7px" data-i18n="toolScrDesc">Робить знімок екрана iPhone по тунелю та показує його прямо тут.</div>
           <button class="btn ghost" id="tlScrBtn" style="margin:0" data-i18n="toolScrBtn">Зробити</button>
         </div>
+        <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
+          <div style="font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px"><svg class="sb-svg" viewBox="0 0 24 24"><path d="M9 11V4a2 2 0 1 1 4 0v7"/><path d="M13 11V9a2 2 0 1 1 4 0v2"/><path d="M17 11v-1a2 2 0 1 1 4 0v6a6 6 0 0 1-6 6h-3a7 7 0 0 1-7-7v-4a2 2 0 1 1 4 0"/></svg><span data-i18n="tapdTitle">Автоклікер (tapd)</span></div>
+          <div class="meta" style="margin:3px 0 7px" data-i18n="tapdDesc">Тапи, драги й кнопки на iPhone за координатами (% екрана) через RSD-тунель. Спочатку Check; якщо DDI немає — DDI, потім Скріншот для калібрування.</div>
+          <div style="display:flex;gap:6px;margin-bottom:6px">
+            <button class="btn" id="tapdCheckBtn" style="margin:0;flex:1;font-size:12px;padding:8px 10px" data-i18n="tapdCheckBtn">Check</button>
+            <button class="btn ghost" id="tapdDdiBtn" style="margin:0;flex:1;font-size:12px;padding:8px 10px" data-i18n="tapdDdiBtn">DDI</button>
+            <button class="btn ghost" id="tapdShotBtn" style="margin:0;flex:1;font-size:12px;padding:8px 10px" data-i18n="tapdShotBtn">Скріншот</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
+            <input id="tapdX" type="text" inputmode="decimal" value="50" data-i18n-ph="tapdPhXY" placeholder="X %" style="flex:1;min-width:0;font-size:13px;text-align:center;padding:8px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff">
+            <input id="tapdY" type="text" inputmode="decimal" value="50" data-i18n-ph="tapdPhXY" placeholder="Y %" style="flex:1;min-width:0;font-size:13px;text-align:center;padding:8px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff">
+            <button class="btn" id="tapdTapBtn" style="margin:0;flex:1.4;font-size:12px;padding:8px 10px" data-i18n="tapdTapBtn">Тап</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:6px">
+            <select id="tapdBtnSel" style="flex:1;min-width:0;padding:8px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:12px">
+              <option value="home">Home</option>
+              <option value="power">Power</option>
+              <option value="volume-up">Vol +</option>
+              <option value="volume-down">Vol −</option>
+              <option value="mute">Mute</option>
+              <option value="siri">Siri</option>
+            </select>
+            <button class="btn ghost" id="tapdBtnGo" style="margin:0;width:auto;padding:8px 12px;font-size:12px" data-i18n="tapdBtnGo">Натиснути</button>
+          </div>
+          <details style="margin-bottom:6px">
+            <summary style="cursor:pointer;font-size:12px;color:var(--gray)" data-i18n="tapdDragLbl">Драг від X1,Y1 до X2,Y2</summary>
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <input id="tapdX1" type="text" inputmode="decimal" value="50" placeholder="X1" style="flex:1;min-width:0;font-size:12px;text-align:center;padding:7px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff">
+              <input id="tapdY1" type="text" inputmode="decimal" value="70" placeholder="Y1" style="flex:1;min-width:0;font-size:12px;text-align:center;padding:7px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff">
+              <input id="tapdX2" type="text" inputmode="decimal" value="50" placeholder="X2" style="flex:1;min-width:0;font-size:12px;text-align:center;padding:7px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff">
+              <input id="tapdY2" type="text" inputmode="decimal" value="30" placeholder="Y2" style="flex:1;min-width:0;font-size:12px;text-align:center;padding:7px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff">
+            </div>
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <input id="tapdMs" type="text" inputmode="numeric" value="500" placeholder="ms" style="flex:1;min-width:0;font-size:12px;text-align:center;padding:7px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff">
+              <button class="btn ghost" id="tapdDragBtn" style="margin:0;width:auto;padding:7px 14px;font-size:12px" data-i18n="tapdDragBtn">Драг</button>
+            </div>
+          </details>
+          <pre id="tapdOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(56,189,248,.24);border-radius:10px;padding:10px;font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin:0"></pre>
+          <img id="tapdImg" class="hidden" style="width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.14);margin-top:6px" alt="tapd screenshot">
+        </div>
         <pre id="sbToolOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin:0"></pre>
         <img id="sbToolImg" class="hidden" style="width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.14)" alt="iPhone Screenshot">
       </div>
@@ -1010,6 +1050,9 @@ en: {
   toolDevTitle:"🔓 Developer Mode", toolDevDesc:"Reveals the Developer Mode toggle in iPhone Settings → Privacy & Security.", toolDevBtn:"Reveal",
   toolLogTitle:"📜 Syslog & Crash Reports", toolLogDesc:"Fetches the last 60 live iPhone system log lines or recent app crash reports.", toolSysBtn:"Syslog", toolCrashBtn:"Crashes",
   toolScrTitle:"📸 iPhone Screenshot", toolScrDesc:"Captures a PNG screenshot from your iPhone over the tunnel and shows it below.", toolScrBtn:"Capture",
+  tapdTitle:"👆 Autoclicker (tapd)", tapdDesc:"Taps, drags and hardware buttons on the iPhone by screen percentage over the RSD tunnel. Run Check first; if DDI is missing press DDI, then Screenshot to calibrate.",
+  tapdCheckBtn:"Check", tapdDdiBtn:"DDI", tapdShotBtn:"Screenshot", tapdTapBtn:"Tap", tapdBtnGo:"Press", tapdPhXY:"%",
+  tapdDragLbl:"Drag from X1,Y1 to X2,Y2", tapdDragBtn:"Drag",
   signOptsBtn:"⚙️ Sign options…", backupRestore:"Backup & Restore",
   deleteBtn:"Delete", removeRecordBtn:"Remove record only",
   delTitle:'Delete "%s"?', delBody:"The bot uninstalls the app from the phone and deletes its record and files. This cannot be undone.",
@@ -1161,6 +1204,9 @@ uk: {
   toolDevTitle:"🔓 Режим розробника", toolDevDesc:"Відкриває перемикач Режиму розробника в Параметрах → Конфіденційність.", toolDevBtn:"Показати",
   toolLogTitle:"📜 Syslog і краш-логи", toolLogDesc:"Знімає останні 60 рядків системного журналу iPhone або список краш-репортів.", toolSysBtn:"Syslog", toolCrashBtn:"Краші",
   toolScrTitle:"📸 Скріншот iPhone", toolScrDesc:"Робить знімок екрана iPhone по тунелю та показує його прямо тут.", toolScrBtn:"Зробити",
+  tapdTitle:"👆 Автоклікер (tapd)", tapdDesc:"Тапи, драги й кнопки на iPhone за координатами (% екрана) через RSD-тунель. Спочатку Check; якщо DDI немає — DDI, потім Скріншот для калібрування.",
+  tapdCheckBtn:"Перевірити", tapdDdiBtn:"DDI", tapdShotBtn:"Скріншот", tapdTapBtn:"Тап", tapdBtnGo:"Натиснути", tapdPhXY:"%",
+  tapdDragLbl:"Драг від X1,Y1 до X2,Y2", tapdDragBtn:"Драг",
   signOptsBtn:"⚙️ Параметри підпису…", backupRestore:"Бекап і відновлення",
   deleteBtn:"Видалити", removeRecordBtn:"Лише запис",
   delTitle:"Видалити «%s»?", delBody:"Бот зніме додаток з телефона і видалить його запис і файли. Скасувати це не можна.",
@@ -1312,6 +1358,9 @@ ru: {
   toolDevTitle:"🔓 Режим разработчика", toolDevDesc:"Открывает переключатель Режима разработчика в Настройках → Конфиденциальность.", toolDevBtn:"Показать",
   toolLogTitle:"📜 Syslog и краш-логи", toolLogDesc:"Снимает последние 60 строк системного журнала iPhone или список краш-репортов.", toolSysBtn:"Syslog", toolCrashBtn:"Краши",
   toolScrTitle:"📸 Скриншот iPhone", toolScrDesc:"Делает снимок экрана iPhone по туннелю и показывает его прямо здесь.", toolScrBtn:"Сделать",
+  tapdTitle:"👆 Автокликер (tapd)", tapdDesc:"Тапы, драги и кнопки на iPhone по координатам (% экрана) через RSD-туннель. Сначала Check; если DDI нет — DDI, затем Скриншот для калибровки.",
+  tapdCheckBtn:"Проверить", tapdDdiBtn:"DDI", tapdShotBtn:"Скриншот", tapdTapBtn:"Тап", tapdBtnGo:"Нажать", tapdPhXY:"%",
+  tapdDragLbl:"Драг от X1,Y1 к X2,Y2", tapdDragBtn:"Драг",
   signOptsBtn:"⚙️ Параметры подписи…", backupRestore:"Бэкап и восстановление",
   deleteBtn:"Удалить", removeRecordBtn:"Только запись",
   delTitle:"Удалить «%s»?", delBody:"Бот снимет приложение с телефона и удалит его запись и файлы. Отменить это нельзя.",
@@ -1463,6 +1512,9 @@ de: {
   toolDevTitle:"🔓 Entwicklermodus", toolDevDesc:"Blendet den Entwicklermodus in Einstellungen → Datenschutz ein.", toolDevBtn:"Anzeigen",
   toolLogTitle:"📜 Syslog & Crash-Logs", toolLogDesc:"Holt die letzten 60 Systemlog-Zeilen oder Absturzberichte vom iPhone.", toolSysBtn:"Syslog", toolCrashBtn:"Crashes",
   toolScrTitle:"📸 iPhone-Screenshot", toolScrDesc:"Erstellt über den Tunnel einen Screenshot und zeigt ihn hier an.", toolScrBtn:"Aufnehmen",
+  tapdTitle:"👆 Autoklicker (tapd)", tapdDesc:"Taps, Drags und Hardware-Tasten auf dem iPhone nach Bildschirm-Prozent über den RSD-Tunnel. Zuerst Check; fehlt das DDI, dann DDI, danach Screenshot zum Kalibrieren.",
+  tapdCheckBtn:"Prüfen", tapdDdiBtn:"DDI", tapdShotBtn:"Screenshot", tapdTapBtn:"Tippen", tapdBtnGo:"Drücken", tapdPhXY:"%",
+  tapdDragLbl:"Drag von X1,Y1 nach X2,Y2", tapdDragBtn:"Drag",
   signOptsBtn:"⚙️ Signieroptionen…", backupRestore:"Backup & Wiederherstellung",
   deleteBtn:"Löschen", removeRecordBtn:"Nur Eintrag",
   delTitle:"„%s“ löschen?", delBody:"Der Bot deinstalliert die App vom Telefon und löscht Eintrag und Dateien. Das lässt sich nicht rückgängig machen.",
@@ -5196,15 +5248,19 @@ if(!S.loaded){ refreshState(); }
     });
   }
   function runSbTool(action, extra, btn){
-    var outEl = (action === 'tool_diag' && document.getElementById('tlDiagOut')) || document.getElementById('sbToolOut');
-    var imgEl = document.getElementById('sbToolImg');
+    var outEl = (action === 'tool_diag' && document.getElementById('tlDiagOut'))
+             || (action === 'tool_tapd' && document.getElementById('tapdOut'))
+             || document.getElementById('sbToolOut');
+    var imgEl = (action === 'tool_tapd' && document.getElementById('tapdImg')) || document.getElementById('sbToolImg');
     var oldTxt = btn ? btn.textContent : '';
     if(btn){ btn.disabled = true; btn.textContent = '⏳'; }
     if(outEl){ outEl.classList.remove('hidden'); outEl.textContent = '⏳ ...'; }
-    if(imgEl && action === 'tool_screenshot') imgEl.classList.add('hidden');
+    if(imgEl && (action === 'tool_screenshot' || action === 'tool_tapd')) imgEl.classList.add('hidden');
     var payload = {action: action, token: apiToken()};
     if(extra){ for(var k in extra) payload[k] = extra[k]; }
-    apiPost('/miniapp-api', payload, 35000).then(function(r){
+    var toMs = 35000;
+    if(action === 'tool_tapd'){ toMs = (payload.sub === 'shot') ? 100000 : 70000; }
+    apiPost('/miniapp-api', payload, toMs).then(function(r){
       if(btn){ btn.disabled = false; btn.textContent = oldTxt; }
       var msg = (r && r.text) || (r && r.ok ? '✅ OK' : '❌ Error');
       if(outEl){ outEl.classList.remove('hidden'); outEl.textContent = msg; }
@@ -5236,6 +5292,22 @@ if(!S.loaded){ refreshState(); }
     b('tlSysBtn', function(e){ runSbTool('tool_syslog', {}, e); });
     b('tlCrashBtn', function(e){ runSbTool('tool_crashes', {}, e); });
     b('tlScrBtn', function(e){ runSbTool('tool_screenshot', {}, e); });
+    b('tapdCheckBtn', function(e){ runSbTool('tool_tapd', {sub:'check'}, e); });
+    b('tapdDdiBtn', function(e){ runSbTool('tool_tapd', {sub:'ddi'}, e); });
+    b('tapdShotBtn', function(e){ runSbTool('tool_tapd', {sub:'shot'}, e); });
+    b('tapdTapBtn', function(e){
+      var x = ((document.getElementById('tapdX') || {}).value || '').trim();
+      var y = ((document.getElementById('tapdY') || {}).value || '').trim();
+      runSbTool('tool_tapd', {sub:'tap', x:x, y:y}, e);
+    });
+    b('tapdBtnGo', function(e){
+      var nm = ((document.getElementById('tapdBtnSel') || {}).value || 'home');
+      runSbTool('tool_tapd', {sub:'button', name:nm}, e);
+    });
+    b('tapdDragBtn', function(e){
+      function g(id){ return (((document.getElementById(id)) || {}).value || '').trim(); }
+      runSbTool('tool_tapd', {sub:'drag', x1:g('tapdX1'), y1:g('tapdY1'), x2:g('tapdX2'), y2:g('tapdY2'), ms:g('tapdMs')}, e);
+    });
 
     (function initGpsMap(){
       var box = document.getElementById('tlMapBox');

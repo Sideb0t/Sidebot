@@ -8297,6 +8297,23 @@ class _OtaHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(_b)
             return
+        if _path == "/miniapp-tapd-shot":
+            _sp2 = "/tmp/tapd_shot.png"
+            if not os.path.isfile(_sp2):
+                self._miniapp_api_reply(404, {"ok": False, "error": "no tapd screenshot"})
+                return
+            with open(_sp2, "rb") as _f2:
+                _b2 = _f2.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(_b2)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                self.wfile.write(_b2)
+            except Exception:
+                pass
+            return
         if _path == "/miniapp-pairing-export":
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             _fn = os.path.basename((_qs.get("name") or [""])[0].strip())
@@ -11961,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #12"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #13"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12588,6 +12605,142 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         return {"ok": True, "text": "📶 Увімкнено профіль: " + _prof}
                 except Exception as _ne:
                     return {"ok": False, "text": "❌ " + str(_ne)}
+
+        if _action == "tool_tapd":
+            # tapd: on-device autoclicker. It opens the same pairing +
+            # RSD tunnel itself, installs the Developer Disk Image when
+            # missing (dtuhidd lives there) and sends CoreDevice HID
+            # taps/drags/buttons. Screenshots calibrate the X/Y %.
+            _sub = str(cmd.get("sub") or "check").strip().lower()
+            _tp_bin = ""
+            for _cand in ("/root/sidebot/tapd", os.path.join(BASE_DIR, "tapd")):
+                if _cand and os.path.isfile(_cand):
+                    _tp_bin = _cand
+                    break
+            if not _tp_bin:
+                return {"ok": False, "text": "❌ tapd не знайдено поруч із ботом (./tapd)"}
+            try:
+                os.chmod(_tp_bin, 0o755)
+            except Exception:
+                pass
+            _tp_pf, _ = find_pairing_file()
+            if not _tp_pf:
+                return {"ok": False, "text": "❌ Немає pairing-файлу — спершу спаруй телефон."}
+            _tp_env = dict(os.environ)
+            # tapd keeps its DDI cache in $HOME/.tapd and reads the
+            # default pairing file from $HOME/.siboot.
+            _tp_env["HOME"] = BASE_DIR
+            _tp_base = [_tp_bin, "--pairing-file", _tp_pf]
+            _tp_addr = str(globals().get("MINIS_PHONE_HOST") or "10.7.0.1").strip()
+            if _tp_addr and _tp_addr != "10.7.0.1":
+                _tp_base += ["--addr", _tp_addr + ":49152"]
+
+            def _tp_run(_args, _to=40):
+                try:
+                    _r = subprocess.run(_tp_base + list(_args), capture_output=True,
+                                        text=True, timeout=_to, env=_tp_env)
+                    _o = ((_r.stdout or "").strip())
+                    _e = ((_r.stderr or "").strip())
+                    if _e:
+                        _o = (_o + "\n" + _e).strip()
+                    return (_r.returncode == 0), _o
+                except subprocess.TimeoutExpired:
+                    return False, "⏰ timeout %ss" % _to
+                except Exception as _te:
+                    return False, str(_te)
+
+            _tps = globals()
+            if "_TAPD_DDI" not in _tps:
+                _tps["_TAPD_DDI"] = {"running": False, "ok": None, "lines": []}
+            _ddi = _tps["_TAPD_DDI"]
+            _ddi_tail = ""
+            if _ddi.get("lines"):
+                _ddi_tail = "\n".join(_ddi["lines"][-12:])
+
+            if _sub == "ddi":
+                if _ddi.get("running"):
+                    return {"ok": True, "text": "⏳ DDI вже ставиться…\n" + _ddi_tail}
+                _ddi["running"] = True
+                _ddi["ok"] = None
+                _ddi["lines"] = []
+
+                def _tp_ddi_thread():
+                    _ok2, _o2 = _tp_run(["ddi"], 1800)
+                    _ddi["lines"] = (_o2 or "").splitlines()[-200:]
+                    _ddi["ok"] = _ok2
+                    _ddi["running"] = False
+                threading.Thread(target=_tp_ddi_thread, daemon=True).start()
+                return {"ok": True, "text": "⏳ Ставлю DDI у фоні (перший раз тягне сотні МБ).\n"
+                                              "Натисни Check через 1–3 хвилини."}
+
+            if _sub == "check":
+                _ok, _out = _tp_run(["check"], 60)
+                _txt = _out or ("✅ тунель і HID доступні" if _ok else "tapd check: без виводу")
+                if _ddi.get("running"):
+                    _txt = "⏳ DDI ще ставиться…\n" + _txt
+                elif _ddi.get("lines"):
+                    _txt = _txt + "\n\n— DDI " + ("✅ встановлено" if _ddi.get("ok") else "❌ помилка") + "\n" + _ddi_tail
+                return {"ok": _ok, "text": _txt}
+
+            if _sub == "tap":
+                try:
+                    _x = float(str(cmd.get("x", "")).replace(",", "."))
+                    _y = float(str(cmd.get("y", "")).replace(",", "."))
+                except Exception:
+                    return {"ok": False, "text": "❌ Вкажи X і Y у відсотках (0..100)"}
+                if not (0 <= _x <= 100 and 0 <= _y <= 100):
+                    return {"ok": False, "text": "❌ X і Y мають бути 0..100 (%)"}
+                _ok, _out = _tp_run(["tap", "%g" % _x, "%g" % _y], 60)
+                return {"ok": _ok, "text": _out or ("👆 Тап %g%%, %g%%" % (_x, _y))}
+
+            if _sub == "drag":
+                _vals = []
+                for _k in ("x1", "y1", "x2", "y2"):
+                    try:
+                        _vals.append(float(str(cmd.get(_k, "")).replace(",", ".")))
+                    except Exception:
+                        return {"ok": False, "text": "❌ Драг: потрібні x1, y1, x2, y2 (0..100)"}
+                if any(_v < 0 or _v > 100 for _v in _vals):
+                    return {"ok": False, "text": "❌ Координати драга: 0..100 (%)"}
+                try:
+                    _ms = int(float(str(cmd.get("ms", 500))))
+                except Exception:
+                    _ms = 500
+                _ms = max(50, min(10000, _ms))
+                _ok, _out = _tp_run(["drag"] + ["%g" % _v for _v in _vals] + [str(_ms)], 60)
+                return {"ok": _ok, "text": _out or "↔️ Драг виконано"}
+
+            if _sub == "button":
+                _name = str(cmd.get("name") or "").strip().lower().replace("_", "-").replace(" ", "-")
+                _alias = {"volup": "volume-up", "vol-up": "volume-up", "vol+": "volume-up", "up": "volume-up",
+                          "voldown": "volume-down", "vol-down": "volume-down", "vol-": "volume-down", "down": "volume-down",
+                          "lock": "power", "sleep": "power", "home-button": "home"}
+                _name = _alias.get(_name, _name)
+                if _name not in ("home", "power", "volume-up", "volume-down", "mute", "siri"):
+                    return {"ok": False, "text": "❌ Невідома кнопка: " + _name}
+                _ok, _out = _tp_run(["button", _name], 60)
+                return {"ok": _ok, "text": _out or ("🔘 " + _name)}
+
+            if _sub == "shot":
+                _sp = "/tmp/tapd_shot.png"
+                try:
+                    if os.path.isfile(_sp):
+                        os.remove(_sp)
+                except Exception:
+                    pass
+                _ok, _out = _tp_run(["shot", _sp], 90)
+                if _ok and os.path.isfile(_sp):
+                    try:
+                        _sz = os.path.getsize(_sp)
+                    except Exception:
+                        _sz = 0
+                    return {"ok": True,
+                            "text": "📸 Скріншот tapd (%d КБ). Виміряй X%%/Y%% потрібної кнопки." % int(_sz / 1024),
+                            "image": "/miniapp-tapd-shot?t=" + str(int(time.time())),
+                            "path": _sp}
+                return {"ok": False, "text": _out or "❌ Не вдалося зробити скріншот"}
+
+            return {"ok": False, "text": "❌ tapd: невідома підкоманда «%s»" % _sub}
 
         if _action == "pair_wifi":
             try:
@@ -23858,7 +24011,7 @@ _BOTUPDATE_BUSY_STEPS = ("prov_running", "prov_2fa_waiting", "pair_running",
 # Exact allowlisted files (relative to the bot folder / archive root).
 _BOTUPDATE_FILES = {
     "telegram_iloader_bot.py", "sidebot.html", "appstore.html",
-    "ipatool", "sideloader", "start.sh", "appstore-icon.png",
+    "ipatool", "sideloader", "tapd", "start.sh", "appstore-icon.png",
     "Sidebot+keepalive.shortcut", "sidebot-keepalive-webclip.mobileconfig",
     "stage_install.py", "direct_tunnel.py", "probe_handshake.py",
     "start-bot.sh", "build.sh", "setup-linux.sh", "install-linux.sh",
