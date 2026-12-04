@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #14"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #15"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12202,6 +12202,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 try:
                     _r = subprocess.run(_cmd, capture_output=True, text=True, timeout=_to)
                     _out = ((_r.stdout or "") + "\n" + (_r.stderr or "")).strip()
+                    _tapd_log("cmd=%s rc=%s\n%s" % (" ".join(list(_args)), _r.returncode, _o))
                     return (_r.returncode == 0), _out
                 except Exception as _e:
                     return False, str(_e)
@@ -12607,6 +12608,15 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 return {"ok": False, "text": "❌ " + str(_ne)}
 
         if _action == "tool_tapd":
+            def _tapd_log(msg):
+                try:
+                    import datetime as _tdt
+                    _lf = os.path.join(BASE_DIR, "tapd-log.txt")
+                    with open(_lf, "a", encoding="utf-8") as _f:
+                        _f.write("[%s] %s\n" % (_tdt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg))
+                except Exception:
+                    pass
+
             # tapd: on-device autoclicker. It opens the same pairing +
             # RSD tunnel itself, installs the Developer Disk Image when
             # missing (dtuhidd lives there) and sends CoreDevice HID
