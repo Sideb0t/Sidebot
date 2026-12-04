@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #13"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #14"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12240,371 +12240,371 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 except Exception as _ge:
                     return {"ok": False, "text": "❌ " + str(_ge)}
 
-            if _action == "tool_tailcat":
-                import re as _tcre
-                _sub = str(cmd.get("sub") or "status").strip()
-                _tc_bin = os.path.join(BASE_DIR, "tailcat")
-                global _tailcat_proc, _tailcat_addr
-                if "_tailcat_proc" not in globals():
+        if _action == "tool_tailcat":
+            import re as _tcre
+            _sub = str(cmd.get("sub") or "status").strip()
+            _tc_bin = os.path.join(BASE_DIR, "tailcat")
+            global _tailcat_proc, _tailcat_addr
+            if "_tailcat_proc" not in globals():
+                _tailcat_proc = None
+                _tailcat_addr = ""
+            if _sub == "stop":
+                if _tailcat_proc is not None:
+                    try:
+                        _tailcat_proc.terminate()
+                    except Exception:
+                        pass
                     _tailcat_proc = None
+                _tailcat_addr = ""
+                return {"ok": True, "running": False, "addr": "", "text": "🛑 Tailcat зупинено"}
+            if _sub in ("start", "start_rsd"):
+                if _tailcat_proc is not None and _tailcat_proc.poll() is None and _tailcat_addr:
+                    return {"ok": True, "running": True, "addr": _tailcat_addr, "text": "🐈 " + _tailcat_addr}
+                if not os.path.isfile(_tc_bin):
+                    return {"ok": False, "text": "❌ Бінарник tailcat не знайдено"}
+                try:
+                    os.chmod(_tc_bin, 0o755)
+                except Exception:
+                    pass
+                _target = "49152:10.7.0.1:49152" if _sub == "start_rsd" else str(MINIAPP_PORT)
+                _cport = "49152" if _sub == "start_rsd" else str(MINIAPP_PORT)
+                try:
                     _tailcat_addr = ""
-                if _sub == "stop":
-                    if _tailcat_proc is not None:
+                    _tailcat_proc = subprocess.Popen(
+                        [_tc_bin, "serve", _target],
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
+                    )
+                    _deadline = time.time() + 8.0
+                    _buf = []
+                    while time.time() < _deadline and _tailcat_proc.poll() is None:
+                        _ln = _tailcat_proc.stdout.readline()
+                        if not _ln:
+                            time.sleep(0.1)
+                            continue
+                        _buf.append(_ln.strip())
+                        _m = _tcre.search(r"(tc[A-Za-z0-9_-]{20,})", _ln)
+                        if _m:
+                            _tailcat_addr = _m.group(1)
+                            break
+                    if _tailcat_addr:
+                        return {"ok": True, "running": True, "addr": _tailcat_addr, "port": _cport, "text": "🐈 Адреса: " + _tailcat_addr}
+                    return {"ok": False, "running": False, "text": "❌ Не вдалося отримати адресу tailcat:\n" + "\n".join(_buf[-4:])}
+                except Exception as _tce:
+                    return {"ok": False, "text": "❌ " + str(_tce)}
+            _alive = (_tailcat_proc is not None and _tailcat_proc.poll() is None)
+            return {"ok": True, "running": _alive, "addr": _tailcat_addr if _alive else "", "text": ("🐈 " + _tailcat_addr) if (_alive and _tailcat_addr) else "Вимкнено"}
+
+        if _action in ("ha_list", "ha_read", "ha_write", "ha_delete"):
+            import base64 as _b64m
+            _hb = str(cmd.get("bundle") or "").strip()
+            _hp = str(cmd.get("path") or "/Documents").strip()
+            if not _hb:
+                return {"ok": False, "text": "❌ Вкажіть Bundle ID"}
+            try:
+                from pymobiledevice3.lockdown import create_using_usbmux
+                from pymobiledevice3.services.house_arrest import HouseArrestService
+                _ld = None
+                try:
+                    _ld = _pm3_connect()
+                except Exception:
+                    _ld = create_using_usbmux()
+                _ha = HouseArrestService(lockdown=_ld, bundle_id=_hb, documents_only=True)
+                if _action == "ha_list":
+                    _names = [n for n in _ha.listdir(_hp) if n not in (".", "..", "")]
+                    _ents = []
+                    for _nm in _names:
+                        _fp = ("/" + _nm) if _hp == "/" else (_hp.rstrip("/") + "/" + _nm)
+                        _st = {}
                         try:
-                            _tailcat_proc.terminate()
+                            _st = _ha.stat(_fp) or {}
                         except Exception:
                             pass
-                        _tailcat_proc = None
-                    _tailcat_addr = ""
-                    return {"ok": True, "running": False, "addr": "", "text": "🛑 Tailcat зупинено"}
-                if _sub in ("start", "start_rsd"):
-                    if _tailcat_proc is not None and _tailcat_proc.poll() is None and _tailcat_addr:
-                        return {"ok": True, "running": True, "addr": _tailcat_addr, "text": "🐈 " + _tailcat_addr}
-                    if not os.path.isfile(_tc_bin):
-                        return {"ok": False, "text": "❌ Бінарник tailcat не знайдено"}
+                        _is_d = (_st.get("st_ifmt") == "S_IFDIR")
+                        _sz = int(_st.get("st_size") or 0)
+                        _ents.append({"name": _nm, "path": _fp, "is_dir": _is_d, "size": _sz})
+                    _ents.sort(key=lambda x: (not x["is_dir"], x["name"]))
+                    return {"ok": True, "path": _hp, "entries": _ents}
+                elif _action == "ha_read":
+                    _raw = _ha.get_file_contents(_hp)
+                    return {"ok": True, "b64": _b64m.b64encode(_raw).decode("ascii"), "size": len(_raw)}
+                elif _action == "ha_write":
+                    _raw = _b64m.b64decode(str(cmd.get("b64") or ""))
+                    _ha.set_file_contents(_hp, _raw)
+                    return {"ok": True, "text": "✅ Файл записано"}
+                elif _action == "ha_delete":
+                    _ha.rm(_hp)
+                    return {"ok": True, "text": "🗑️ Видалено"}
+            except Exception as _he:
+                return {"ok": False, "text": "❌ " + str(_he)}
+
+        if _action == "tool_diag":
+            _da = str(cmd.get("sub") or "info")
+            _fl = ["--reboot"] if _da == "reboot" else (["--shutdown"] if _da == "shutdown" else [])
+            _ok, _out = _run_sl_tool(["diag"] + _fl, _to=25)
+            if not _ok:
+                return {"ok": False, "text": _out[-600:] if _out else "diag failed"}
+            if _da in ("reboot", "shutdown"):
+                return {"ok": True, "text": "✅ " + _da + " sent"}
+            _kv = {}
+            for _ln in _out.splitlines():
+                if _ln.startswith(("DIAG_BAT ", "DIAG_GG ")):
+                    _part = _ln.split(" ", 1)[1]
+                    if "=" in _part:
+                        _k, _v = _part.split("=", 1)
+                        _kv[_k.strip()] = _v.strip()
+            _lines = []
+            if "CycleCount" in _kv:
+                _lines.append("🔁 Цикли батареї: " + _kv["CycleCount"])
+            try:
+                _des = float(_kv.get("DesignCapacity") or 0)
+                _raw = float(_kv.get("AppleRawMaxCapacity") or _kv.get("NominalChargeCapacity") or 0)
+                if _des > 0 and _raw > 0:
+                    _pct = min(100, int(round(_raw * 100.0 / _des)))
+                    _lines.append(f"🔋 Здоровʼя: ~{_pct}% ({int(_raw)} / {int(_des)} mAh)")
+            except Exception:
+                pass
+            try:
+                if "Temperature" in _kv:
+                    _tc = float(_kv["Temperature"]) / 100.0
+                    _lines.append(f"🌡️ Температура: {_tc:.1f} °C")
+            except Exception:
+                pass
+            if "CurrentCapacity" in _kv:
+                _lines.append("⚡ Заряд: " + _kv["CurrentCapacity"] + "%")
+            if "Voltage" in _kv:
+                _lines.append("🔌 Напруга: " + _kv["Voltage"] + " mV")
+            _summary = "\n".join(_lines) if _lines else _out[-800:]
+            return {"ok": True, "text": _summary, "raw": _out}
+
+        if _action == "tool_location":
+            _old_lp = globals().get("_SIDEBOT_LOC_PROC")
+            if _old_lp is not None:
+                try:
+                    _old_lp.terminate()
+                    _old_lp.wait(timeout=2)
+                except Exception:
                     try:
-                        os.chmod(_tc_bin, 0o755)
+                        _old_lp.kill()
                     except Exception:
                         pass
-                    _target = "49152:10.7.0.1:49152" if _sub == "start_rsd" else str(MINIAPP_PORT)
-                    _cport = "49152" if _sub == "start_rsd" else str(MINIAPP_PORT)
-                    try:
-                        _tailcat_addr = ""
-                        _tailcat_proc = subprocess.Popen(
-                            [_tc_bin, "serve", _target],
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
-                        )
-                        _deadline = time.time() + 8.0
-                        _buf = []
-                        while time.time() < _deadline and _tailcat_proc.poll() is None:
-                            _ln = _tailcat_proc.stdout.readline()
-                            if not _ln:
-                                time.sleep(0.1)
-                                continue
-                            _buf.append(_ln.strip())
-                            _m = _tcre.search(r"(tc[A-Za-z0-9_-]{20,})", _ln)
-                            if _m:
-                                _tailcat_addr = _m.group(1)
-                                break
-                        if _tailcat_addr:
-                            return {"ok": True, "running": True, "addr": _tailcat_addr, "port": _cport, "text": "🐈 Адреса: " + _tailcat_addr}
-                        return {"ok": False, "running": False, "text": "❌ Не вдалося отримати адресу tailcat:\n" + "\n".join(_buf[-4:])}
-                    except Exception as _tce:
-                        return {"ok": False, "text": "❌ " + str(_tce)}
-                _alive = (_tailcat_proc is not None and _tailcat_proc.poll() is None)
-                return {"ok": True, "running": _alive, "addr": _tailcat_addr if _alive else "", "text": ("🐈 " + _tailcat_addr) if (_alive and _tailcat_addr) else "Вимкнено"}
-
-            if _action in ("ha_list", "ha_read", "ha_write", "ha_delete"):
-                import base64 as _b64m
-                _hb = str(cmd.get("bundle") or "").strip()
-                _hp = str(cmd.get("path") or "/Documents").strip()
-                if not _hb:
-                    return {"ok": False, "text": "❌ Вкажіть Bundle ID"}
-                try:
-                    from pymobiledevice3.lockdown import create_using_usbmux
-                    from pymobiledevice3.services.house_arrest import HouseArrestService
-                    _ld = None
-                    try:
-                        _ld = _pm3_connect()
-                    except Exception:
-                        _ld = create_using_usbmux()
-                    _ha = HouseArrestService(lockdown=_ld, bundle_id=_hb, documents_only=True)
-                    if _action == "ha_list":
-                        _names = [n for n in _ha.listdir(_hp) if n not in (".", "..", "")]
-                        _ents = []
-                        for _nm in _names:
-                            _fp = ("/" + _nm) if _hp == "/" else (_hp.rstrip("/") + "/" + _nm)
-                            _st = {}
-                            try:
-                                _st = _ha.stat(_fp) or {}
-                            except Exception:
-                                pass
-                            _is_d = (_st.get("st_ifmt") == "S_IFDIR")
-                            _sz = int(_st.get("st_size") or 0)
-                            _ents.append({"name": _nm, "path": _fp, "is_dir": _is_d, "size": _sz})
-                        _ents.sort(key=lambda x: (not x["is_dir"], x["name"]))
-                        return {"ok": True, "path": _hp, "entries": _ents}
-                    elif _action == "ha_read":
-                        _raw = _ha.get_file_contents(_hp)
-                        return {"ok": True, "b64": _b64m.b64encode(_raw).decode("ascii"), "size": len(_raw)}
-                    elif _action == "ha_write":
-                        _raw = _b64m.b64decode(str(cmd.get("b64") or ""))
-                        _ha.set_file_contents(_hp, _raw)
-                        return {"ok": True, "text": "✅ Файл записано"}
-                    elif _action == "ha_delete":
-                        _ha.rm(_hp)
-                        return {"ok": True, "text": "🗑️ Видалено"}
-                except Exception as _he:
-                    return {"ok": False, "text": "❌ " + str(_he)}
-
-            if _action == "tool_diag":
-                _da = str(cmd.get("sub") or "info")
-                _fl = ["--reboot"] if _da == "reboot" else (["--shutdown"] if _da == "shutdown" else [])
-                _ok, _out = _run_sl_tool(["diag"] + _fl, _to=25)
-                if not _ok:
-                    return {"ok": False, "text": _out[-600:] if _out else "diag failed"}
-                if _da in ("reboot", "shutdown"):
-                    return {"ok": True, "text": "✅ " + _da + " sent"}
-                _kv = {}
-                for _ln in _out.splitlines():
-                    if _ln.startswith(("DIAG_BAT ", "DIAG_GG ")):
-                        _part = _ln.split(" ", 1)[1]
-                        if "=" in _part:
-                            _k, _v = _part.split("=", 1)
-                            _kv[_k.strip()] = _v.strip()
-                _lines = []
-                if "CycleCount" in _kv:
-                    _lines.append("🔁 Цикли батареї: " + _kv["CycleCount"])
-                try:
-                    _des = float(_kv.get("DesignCapacity") or 0)
-                    _raw = float(_kv.get("AppleRawMaxCapacity") or _kv.get("NominalChargeCapacity") or 0)
-                    if _des > 0 and _raw > 0:
-                        _pct = min(100, int(round(_raw * 100.0 / _des)))
-                        _lines.append(f"🔋 Здоровʼя: ~{_pct}% ({int(_raw)} / {int(_des)} mAh)")
-                except Exception:
-                    pass
-                try:
-                    if "Temperature" in _kv:
-                        _tc = float(_kv["Temperature"]) / 100.0
-                        _lines.append(f"🌡️ Температура: {_tc:.1f} °C")
-                except Exception:
-                    pass
-                if "CurrentCapacity" in _kv:
-                    _lines.append("⚡ Заряд: " + _kv["CurrentCapacity"] + "%")
-                if "Voltage" in _kv:
-                    _lines.append("🔌 Напруга: " + _kv["Voltage"] + " mV")
-                _summary = "\n".join(_lines) if _lines else _out[-800:]
-                return {"ok": True, "text": _summary, "raw": _out}
-
-            if _action == "tool_location":
-                _old_lp = globals().get("_SIDEBOT_LOC_PROC")
-                if _old_lp is not None:
-                    try:
-                        _old_lp.terminate()
-                        _old_lp.wait(timeout=2)
-                    except Exception:
-                        try:
-                            _old_lp.kill()
-                        except Exception:
-                            pass
+                globals()["_SIDEBOT_LOC_PROC"] = None
+            if cmd.get("clear"):
+                _ok, _out = _run_sl_tool(["location", "--clear"], _to=20)
+                return {"ok": _ok, "text": "📍 GPS скинуто на реальну" if _ok else (_out[-400:] or "clear failed")}
+            try:
+                _lat = float(cmd.get("lat"))
+                _lon = float(cmd.get("lon"))
+            except Exception:
+                return {"ok": False, "text": "Невірні координати (lat/lon)"}
+            _exe = resolve_sideloader()
+            if not _exe:
+                return {"ok": False, "text": "sideloader not found"}
+            _ensure_tunnel_ready()
+            _pf, _ = find_pairing_file()
+            if not _pf:
+                return {"ok": False, "text": "rp_pairing_file.plist not found"}
+            _cmd = [_exe, "location", "--lat", str(_lat), "--lon", str(_lon),
+                    "--plain", "--home", SIBOOT_HOME, "--pairing-file", _pf,
+                    "--device-ip", MINIS_PHONE_HOST, "--port", "49152"]
+            _lp = subprocess.Popen(_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            globals()["_SIDEBOT_LOC_PROC"] = _lp
+            _deadline = time.time() + 8.0
+            _got = []
+            while time.time() < _deadline:
+                if _lp.poll() is not None:
+                    _rest = _lp.stdout.read() if _lp.stdout else ""
                     globals()["_SIDEBOT_LOC_PROC"] = None
-                if cmd.get("clear"):
-                    _ok, _out = _run_sl_tool(["location", "--clear"], _to=20)
-                    return {"ok": _ok, "text": "📍 GPS скинуто на реальну" if _ok else (_out[-400:] or "clear failed")}
+                    return {"ok": False, "text": (_rest or "location exited").strip()[-500:]}
                 try:
-                    _lat = float(cmd.get("lat"))
-                    _lon = float(cmd.get("lon"))
+                    import select as _sel
+                    if _lp.stdout and _sel.select([_lp.stdout], [], [], 0.3)[0]:
+                        _ln = _lp.stdout.readline()
+                        if _ln:
+                            _got.append(_ln.strip())
+                            if "LOC_SET" in _ln:
+                                return {"ok": True, "text": f"📍 GPS встановлено: {_lat:.5f}, {_lon:.5f}"}
                 except Exception:
-                    return {"ok": False, "text": "Невірні координати (lat/lon)"}
-                _exe = resolve_sideloader()
-                if not _exe:
-                    return {"ok": False, "text": "sideloader not found"}
-                _ensure_tunnel_ready()
-                _pf, _ = find_pairing_file()
-                if not _pf:
-                    return {"ok": False, "text": "rp_pairing_file.plist not found"}
-                _cmd = [_exe, "location", "--lat", str(_lat), "--lon", str(_lon),
-                        "--plain", "--home", SIBOOT_HOME, "--pairing-file", _pf,
-                        "--device-ip", MINIS_PHONE_HOST, "--port", "49152"]
-                _lp = subprocess.Popen(_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-                globals()["_SIDEBOT_LOC_PROC"] = _lp
-                _deadline = time.time() + 8.0
-                _got = []
-                while time.time() < _deadline:
-                    if _lp.poll() is not None:
-                        _rest = _lp.stdout.read() if _lp.stdout else ""
-                        globals()["_SIDEBOT_LOC_PROC"] = None
-                        return {"ok": False, "text": (_rest or "location exited").strip()[-500:]}
-                    try:
-                        import select as _sel
-                        if _lp.stdout and _sel.select([_lp.stdout], [], [], 0.3)[0]:
-                            _ln = _lp.stdout.readline()
-                            if _ln:
-                                _got.append(_ln.strip())
-                                if "LOC_SET" in _ln:
-                                    return {"ok": True, "text": f"📍 GPS встановлено: {_lat:.5f}, {_lon:.5f}"}
-                    except Exception:
-                        time.sleep(0.3)
-                return {"ok": True, "text": f"📍 GPS активний ({_lat:.5f}, {_lon:.5f})"}
+                    time.sleep(0.3)
+            return {"ok": True, "text": f"📍 GPS активний ({_lat:.5f}, {_lon:.5f})"}
 
-            if _action == "tool_devmode":
-                _ok, _out = _run_sl_tool(["devmode"], _to=20)
-                return {"ok": _ok, "text": "🔓 Перевір Параметри → Конфіденційність → Режим розробника" if _ok else (_out[-400:] or "devmode failed")}
+        if _action == "tool_devmode":
+            _ok, _out = _run_sl_tool(["devmode"], _to=20)
+            return {"ok": _ok, "text": "🔓 Перевір Параметри → Конфіденційність → Режим розробника" if _ok else (_out[-400:] or "devmode failed")}
 
-            if _action == "tool_jit":
-                _bnd = str(cmd.get("bundle") or "").strip()
-                if not _bnd:
-                    return {"ok": False, "text": "Вкажи Bundle ID"}
-                for _rec in load_installed():
-                    if _rec.get("bundle") == _bnd and _rec.get("signed_bundle"):
-                        _bnd = str(_rec.get("signed_bundle")).strip()
-                        break
-                _old_jp = globals().get("_SIDEBOT_JIT_PROC")
-                if _old_jp is not None:
+        if _action == "tool_jit":
+            _bnd = str(cmd.get("bundle") or "").strip()
+            if not _bnd:
+                return {"ok": False, "text": "Вкажи Bundle ID"}
+            for _rec in load_installed():
+                if _rec.get("bundle") == _bnd and _rec.get("signed_bundle"):
+                    _bnd = str(_rec.get("signed_bundle")).strip()
+                    break
+            _old_jp = globals().get("_SIDEBOT_JIT_PROC")
+            if _old_jp is not None:
+                try:
+                    _old_jp.terminate()
+                    _old_jp.wait(timeout=2)
+                except Exception:
                     try:
-                        _old_jp.terminate()
-                        _old_jp.wait(timeout=2)
+                        _old_jp.kill()
                     except Exception:
+                        pass
+                globals()["_SIDEBOT_JIT_PROC"] = None
+            _exe = resolve_sideloader()
+            if not _exe:
+                return {"ok": False, "text": "sideloader not found"}
+            _ensure_tunnel_ready()
+            _pf, _ = find_pairing_file()
+            if not _pf:
+                return {"ok": False, "text": "rp_pairing_file.plist not found"}
+            _cmd = [_exe, "jit", "--ipa", _bnd,
+                    "--plain", "--home", SIBOOT_HOME, "--pairing-file", _pf,
+                    "--device-ip", MINIS_PHONE_HOST, "--port", "49152"]
+            _jp = subprocess.Popen(_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            globals()["_SIDEBOT_JIT_PROC"] = _jp
+            _deadline = time.time() + 18.0
+            _got = []
+            while time.time() < _deadline:
+                if _jp.poll() is not None:
+                    _rest = _jp.stdout.read() if _jp.stdout else ""
+                    globals()["_SIDEBOT_JIT_PROC"] = None
+                    _full = ("\n".join(_got) + "\n" + _rest).strip()
+                    if MINIS_MODE:
                         try:
-                            _old_jp.kill()
+                            _j_err = re.sub(r"\s+", " ", _full).strip()[:90] or "jit exited"
+                            _minis_notify("SideBot", _lt("❌ JIT не вдалося: %s", "❌ JIT не удалось: %s", "❌ JIT fehlgeschlagen: %s", "❌ JIT failed: %s") % _j_err)
                         except Exception:
                             pass
-                    globals()["_SIDEBOT_JIT_PROC"] = None
-                _exe = resolve_sideloader()
-                if not _exe:
-                    return {"ok": False, "text": "sideloader not found"}
-                _ensure_tunnel_ready()
-                _pf, _ = find_pairing_file()
-                if not _pf:
-                    return {"ok": False, "text": "rp_pairing_file.plist not found"}
-                _cmd = [_exe, "jit", "--ipa", _bnd,
-                        "--plain", "--home", SIBOOT_HOME, "--pairing-file", _pf,
-                        "--device-ip", MINIS_PHONE_HOST, "--port", "49152"]
-                _jp = subprocess.Popen(_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-                globals()["_SIDEBOT_JIT_PROC"] = _jp
-                _deadline = time.time() + 18.0
-                _got = []
-                while time.time() < _deadline:
-                    if _jp.poll() is not None:
-                        _rest = _jp.stdout.read() if _jp.stdout else ""
-                        globals()["_SIDEBOT_JIT_PROC"] = None
-                        _full = ("\n".join(_got) + "\n" + _rest).strip()
-                        if MINIS_MODE:
-                            try:
-                                _j_err = re.sub(r"\s+", " ", _full).strip()[:90] or "jit exited"
-                                _minis_notify("SideBot", _lt("❌ JIT не вдалося: %s", "❌ JIT не удалось: %s", "❌ JIT fehlgeschlagen: %s", "❌ JIT failed: %s") % _j_err)
-                            except Exception:
-                                pass
-                        return {"ok": False, "text": _full[-500:] if _full else "jit exited", "raw": _full}
-                    try:
-                        import select as _sel
-                        if _jp.stdout and _sel.select([_jp.stdout], [], [], 0.3)[0]:
-                            _ln = _jp.stdout.readline()
-                            if _ln:
-                                print("[JIT] " + _ln.strip(), flush=True)
-                                _got.append(_ln.strip())
-                                if "JIT_ACTIVE" in _ln:
-                                    def _drain_jit(p=_jp):
-                                        try:
-                                            for _dln in p.stdout:
-                                                print("[JIT] " + _dln.strip(), flush=True)
-                                        except Exception:
-                                            pass
-                                    threading.Thread(target=_drain_jit, daemon=True).start()
-                                    if MINIS_MODE:
-                                        try:
-                                            _minis_notify("SideBot", _lt("⚡ JIT увімкнено: %s", "⚡ JIT включён: %s", "⚡ JIT aktiviert: %s", "⚡ JIT enabled: %s") % _bnd)
-                                        except Exception:
-                                            pass
-                                    return {"ok": True, "text": f"⚡ JIT активний для {_bnd} ({_ln.strip()})", "raw": "\n".join(_got)}
-                    except Exception:
-                        time.sleep(0.3)
-                def _drain_jit_t(p=_jp):
-                    try:
-                        for _ in p.stdout:
-                            pass
-                    except Exception:
+                    return {"ok": False, "text": _full[-500:] if _full else "jit exited", "raw": _full}
+                try:
+                    import select as _sel
+                    if _jp.stdout and _sel.select([_jp.stdout], [], [], 0.3)[0]:
+                        _ln = _jp.stdout.readline()
+                        if _ln:
+                            print("[JIT] " + _ln.strip(), flush=True)
+                            _got.append(_ln.strip())
+                            if "JIT_ACTIVE" in _ln:
+                                def _drain_jit(p=_jp):
+                                    try:
+                                        for _dln in p.stdout:
+                                            print("[JIT] " + _dln.strip(), flush=True)
+                                    except Exception:
+                                        pass
+                                threading.Thread(target=_drain_jit, daemon=True).start()
+                                if MINIS_MODE:
+                                    try:
+                                        _minis_notify("SideBot", _lt("⚡ JIT увімкнено: %s", "⚡ JIT включён: %s", "⚡ JIT aktiviert: %s", "⚡ JIT enabled: %s") % _bnd)
+                                    except Exception:
+                                        pass
+                                return {"ok": True, "text": f"⚡ JIT активний для {_bnd} ({_ln.strip()})", "raw": "\n".join(_got)}
+                except Exception:
+                    time.sleep(0.3)
+            def _drain_jit_t(p=_jp):
+                try:
+                    for _ in p.stdout:
                         pass
-                threading.Thread(target=_drain_jit_t, daemon=True).start()
-                if MINIS_MODE:
-                    try:
-                        _minis_notify("SideBot", _lt("⚡ JIT увімкнено: %s", "⚡ JIT включён: %s", "⚡ JIT aktiviert: %s", "⚡ JIT enabled: %s") % _bnd)
-                    except Exception:
-                        pass
-                return {"ok": True, "text": f"⚡ JIT запущено для {_bnd}", "raw": "\n".join(_got)}
-
-            if _action == "installed_apps":
-                _ok, _out = _run_sl_tool(["apps"], _to=25)
-                if not _ok:
-                    return {"ok": False, "text": _out[-400:] if _out else "apps check failed"}
-                _bundles = []
-                for _ln in _out.splitlines():
-                    if _ln.startswith("APP_BUNDLE "):
-                        _b = _ln[len("APP_BUNDLE "):].strip()
-                        if _b:
-                            _bundles.append(_b)
-                return {"ok": True, "bundles": _bundles}
-
-            if _action == "tool_syslog":
-                _ok, _out = _run_sl_tool(["syslog", "--lines", "60"], _to=20)
-                return {"ok": _ok, "text": _out[-3000:] if _out else "syslog empty"}
-
-            if _action == "tool_crashes":
-                _ok, _out = _run_sl_tool(["crashes"], _to=25)
-                _files = [l.split(" ", 1)[1] for l in _out.splitlines() if l.startswith("CRASH_FILE ")]
-                if _ok:
-                    _txt = ("💥 Знайдено крашів (" + str(len(_files)) + "):\n" + "\n".join(_files[:30])) if _files else "✅ Краш-репортів не знайдено"
-                    return {"ok": True, "text": _txt}
-                return {"ok": False, "text": _out[-500:] or "crashes failed"}
-
-            if _action == "tool_screenshot":
-                _ok, _out = _run_sl_tool(["screenshot", "--ipa", "/tmp/iphone-screen.png"], _to=25)
-                if _ok and os.path.isfile("/tmp/iphone-screen.png"):
-                    return {"ok": True, "text": "📸 Скріншот готовий", "image": "/miniapp-screenshot?t=" + str(int(time.time()))}
-                return {"ok": False, "text": _out[-500:] or "screenshot failed"}
-
-            if _action == "tool_procs":
+                except Exception:
+                    pass
+            threading.Thread(target=_drain_jit_t, daemon=True).start()
+            if MINIS_MODE:
                 try:
-                    from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
-                    from pymobiledevice3.services.dvt.instruments.device_info import DeviceInfo
-                    _ld = _pm3_connect()
-                    with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
-                        _di = DeviceInfo(_dvt)
-                        _plist = _di.proclist() or []
-                        _rows = []
-                        for _p in _plist:
-                            if not isinstance(_p, dict):
-                                continue
-                            _pid = _p.get("pid")
-                            _nm = _p.get("name") or _p.get("execName") or "?"
-                            _is_app = bool(_p.get("isApplication"))
-                            if _is_app or len(_rows) < 40:
-                                _rows.append({"pid": _pid, "name": str(_nm), "app": _is_app})
-                        _rows.sort(key=lambda x: (not x["app"], x["name"].lower()))
-                        return {"ok": True, "procs": _rows[:60], "text": "📊 Процесів: %d" % len(_plist)}
-                except Exception as _pe:
-                    return {"ok": False, "text": "❌ " + str(_pe)}
+                    _minis_notify("SideBot", _lt("⚡ JIT увімкнено: %s", "⚡ JIT включён: %s", "⚡ JIT aktiviert: %s", "⚡ JIT enabled: %s") % _bnd)
+                except Exception:
+                    pass
+            return {"ok": True, "text": f"⚡ JIT запущено для {_bnd}", "raw": "\n".join(_got)}
 
-            if _action in ("tool_launch_app", "tool_kill_app"):
-                _bid = str(cmd.get("bundle") or "").strip()
-                _pid_raw = cmd.get("pid")
-                try:
-                    from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
-                    from pymobiledevice3.services.dvt.instruments.process_control import ProcessControl
-                    _ld = _pm3_connect()
-                    with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
-                        _pc = ProcessControl(_dvt)
-                        if _action == "tool_launch_app":
-                            if not _bid:
-                                return {"ok": False, "text": "❌ Вкажіть Bundle ID"}
-                            _npid = _pc.launch(_bid)
-                            return {"ok": True, "text": "🚀 Запущено %s (PID %s)" % (_bid, _npid)}
-                        else:
-                            if not _pid_raw:
-                                return {"ok": False, "text": "❌ Вкажіть PID"}
-                            _pc.kill(int(_pid_raw))
-                            return {"ok": True, "text": "🛑 Завершено PID %s" % _pid_raw}
-                except Exception as _ke:
-                    return {"ok": False, "text": "❌ " + str(_ke)}
+        if _action == "installed_apps":
+            _ok, _out = _run_sl_tool(["apps"], _to=25)
+            if not _ok:
+                return {"ok": False, "text": _out[-400:] if _out else "apps check failed"}
+            _bundles = []
+            for _ln in _out.splitlines():
+                if _ln.startswith("APP_BUNDLE "):
+                    _b = _ln[len("APP_BUNDLE "):].strip()
+                    if _b:
+                        _bundles.append(_b)
+            return {"ok": True, "bundles": _bundles}
 
-            if _action == "tool_net_cond":
-                _prof = str(cmd.get("profile") or "").strip()
-                try:
-                    from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
-                    from pymobiledevice3.services.dvt.instruments.condition_inducer import ConditionInducer
-                    _ld = _pm3_connect()
-                    with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
-                        _ci = ConditionInducer(_dvt)
-                        if _prof == "disable":
-                            _ci.clear()
-                            return {"ok": True, "text": "✅ Симуляцію мережі вимкнено"}
-                        if not _prof:
-                            _list = _ci.list() or []
-                            return {"ok": True, "profiles": _list, "text": "📶 Доступно профілів: %d" % len(_list)}
-                        _ci.set(_prof)
-                        return {"ok": True, "text": "📶 Увімкнено профіль: " + _prof}
-                except Exception as _ne:
-                    return {"ok": False, "text": "❌ " + str(_ne)}
+        if _action == "tool_syslog":
+            _ok, _out = _run_sl_tool(["syslog", "--lines", "60"], _to=20)
+            return {"ok": _ok, "text": _out[-3000:] if _out else "syslog empty"}
+
+        if _action == "tool_crashes":
+            _ok, _out = _run_sl_tool(["crashes"], _to=25)
+            _files = [l.split(" ", 1)[1] for l in _out.splitlines() if l.startswith("CRASH_FILE ")]
+            if _ok:
+                _txt = ("💥 Знайдено крашів (" + str(len(_files)) + "):\n" + "\n".join(_files[:30])) if _files else "✅ Краш-репортів не знайдено"
+                return {"ok": True, "text": _txt}
+            return {"ok": False, "text": _out[-500:] or "crashes failed"}
+
+        if _action == "tool_screenshot":
+            _ok, _out = _run_sl_tool(["screenshot", "--ipa", "/tmp/iphone-screen.png"], _to=25)
+            if _ok and os.path.isfile("/tmp/iphone-screen.png"):
+                return {"ok": True, "text": "📸 Скріншот готовий", "image": "/miniapp-screenshot?t=" + str(int(time.time()))}
+            return {"ok": False, "text": _out[-500:] or "screenshot failed"}
+
+        if _action == "tool_procs":
+            try:
+                from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
+                from pymobiledevice3.services.dvt.instruments.device_info import DeviceInfo
+                _ld = _pm3_connect()
+                with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
+                    _di = DeviceInfo(_dvt)
+                    _plist = _di.proclist() or []
+                    _rows = []
+                    for _p in _plist:
+                        if not isinstance(_p, dict):
+                            continue
+                        _pid = _p.get("pid")
+                        _nm = _p.get("name") or _p.get("execName") or "?"
+                        _is_app = bool(_p.get("isApplication"))
+                        if _is_app or len(_rows) < 40:
+                            _rows.append({"pid": _pid, "name": str(_nm), "app": _is_app})
+                    _rows.sort(key=lambda x: (not x["app"], x["name"].lower()))
+                    return {"ok": True, "procs": _rows[:60], "text": "📊 Процесів: %d" % len(_plist)}
+            except Exception as _pe:
+                return {"ok": False, "text": "❌ " + str(_pe)}
+
+        if _action in ("tool_launch_app", "tool_kill_app"):
+            _bid = str(cmd.get("bundle") or "").strip()
+            _pid_raw = cmd.get("pid")
+            try:
+                from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
+                from pymobiledevice3.services.dvt.instruments.process_control import ProcessControl
+                _ld = _pm3_connect()
+                with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
+                    _pc = ProcessControl(_dvt)
+                    if _action == "tool_launch_app":
+                        if not _bid:
+                            return {"ok": False, "text": "❌ Вкажіть Bundle ID"}
+                        _npid = _pc.launch(_bid)
+                        return {"ok": True, "text": "🚀 Запущено %s (PID %s)" % (_bid, _npid)}
+                    else:
+                        if not _pid_raw:
+                            return {"ok": False, "text": "❌ Вкажіть PID"}
+                        _pc.kill(int(_pid_raw))
+                        return {"ok": True, "text": "🛑 Завершено PID %s" % _pid_raw}
+            except Exception as _ke:
+                return {"ok": False, "text": "❌ " + str(_ke)}
+
+        if _action == "tool_net_cond":
+            _prof = str(cmd.get("profile") or "").strip()
+            try:
+                from pymobiledevice3.services.dvt.dvt_secure_socket_proxy import DvtSecureSocketProxyService
+                from pymobiledevice3.services.dvt.instruments.condition_inducer import ConditionInducer
+                _ld = _pm3_connect()
+                with DvtSecureSocketProxyService(lockdown=_ld) as _dvt:
+                    _ci = ConditionInducer(_dvt)
+                    if _prof == "disable":
+                        _ci.clear()
+                        return {"ok": True, "text": "✅ Симуляцію мережі вимкнено"}
+                    if not _prof:
+                        _list = _ci.list() or []
+                        return {"ok": True, "profiles": _list, "text": "📶 Доступно профілів: %d" % len(_list)}
+                    _ci.set(_prof)
+                    return {"ok": True, "text": "📶 Увімкнено профіль: " + _prof}
+            except Exception as _ne:
+                return {"ok": False, "text": "❌ " + str(_ne)}
 
         if _action == "tool_tapd":
             # tapd: on-device autoclicker. It opens the same pairing +
@@ -24011,7 +24011,7 @@ _BOTUPDATE_BUSY_STEPS = ("prov_running", "prov_2fa_waiting", "pair_running",
 # Exact allowlisted files (relative to the bot folder / archive root).
 _BOTUPDATE_FILES = {
     "telegram_iloader_bot.py", "sidebot.html", "appstore.html",
-    "ipatool", "sideloader", "tapd", "start.sh", "appstore-icon.png",
+    "ipatool", "sideloader", "tapd", "tailcat", "start.sh", "appstore-icon.png",
     "Sidebot+keepalive.shortcut", "sidebot-keepalive-webclip.mobileconfig",
     "stage_install.py", "direct_tunnel.py", "probe_handshake.py",
     "start-bot.sh", "build.sh", "setup-linux.sh", "install-linux.sh",
