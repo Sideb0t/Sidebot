@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #23"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #24"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12910,7 +12910,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         _gurl = _url or ("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (_model, _key_clean))
                         _body = _ajs.dumps({
                             "contents": [{"parts": [{"text": _prompt}, {"inline_data": {"mime_type": "image/png", "data": _b64}}]}],
-                            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 256}
+                            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024, "responseMimeType": "application/json"}
                         }).encode("utf-8")
                         _req = _aur.Request(_gurl, data=_body, headers={"Content-Type": "application/json"})
                         with _aur.urlopen(_req, timeout=45) as _resp:
@@ -12952,10 +12952,27 @@ def _miniapp_api_dispatch(cmd, chat_id):
                         pass
                     return False, "done", "❌ HTTP %s: %s" % (_he.code, _eb or _he.reason)
                 import re as _are
+                _act = None
                 _jm = _are.search(r"\{[^{}]+\}", _raw_txt, _are.S)
-                if not _jm:
-                    return False, "done", "❌ AI відповів не JSON: " + _raw_txt[:180]
-                _act = _ajs.loads(_jm.group(0))
+                if _jm:
+                    try:
+                        _act = _ajs.loads(_jm.group(0))
+                    except Exception:
+                        _act = None
+                if _act is None:
+                    # Fallback if JSON was truncated inside "reason"
+                    _am = _are.search(r'"action"\s*:\s*"([^"]+)"', _raw_txt)
+                    if not _am:
+                        return False, "done", "❌ AI відповів не JSON: " + _raw_txt[:220]
+                    _act = {"action": _am.group(1)}
+                    for _fk in ("x", "y", "x2", "y2"):
+                        _fm = _are.search(r'"' + _fk + r'"\s*:\s*([0-9.]+)', _raw_txt)
+                        if _fm:
+                            _act[_fk] = float(_fm.group(1))
+                    _bm = _are.search(r'"button"\s*:\s*"([^"]+)"', _raw_txt)
+                    if _bm:
+                        _act["button"] = _bm.group(1)
+                    _act["reason"] = "ok"
                 _kind = str(_act.get("action") or "wait").lower()
                 _why = str(_act.get("reason") or "")
                 if _kind == "tap":
