@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #18"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #19"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12202,7 +12202,6 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 try:
                     _r = subprocess.run(_cmd, capture_output=True, text=True, timeout=_to)
                     _out = ((_r.stdout or "") + "\n" + (_r.stderr or "")).strip()
-                    _tapd_log("cmd=%s rc=%s\n%s" % (" ".join(list(_args)), _r.returncode, _o))
                     return (_r.returncode == 0), _out
                 except Exception as _e:
                     return False, str(_e)
@@ -12653,6 +12652,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _e = ((_r.stderr or "").strip())
                     if _e:
                         _o = (_o + "\n" + _e).strip()
+                    _tapd_log("cmd=%s rc=%s\n%s" % (" ".join(list(_args)), _r.returncode, _o))
                     return (_r.returncode == 0), _o
                 except subprocess.TimeoutExpired:
                     return False, "⏰ timeout %ss" % _to

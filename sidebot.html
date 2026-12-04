@@ -5343,8 +5343,8 @@ if(!S.loaded){ refreshState(); }
     apiPost('/miniapp-api', payload, toMs).then(function(r){
       if(btn){ btn.disabled = false; btn.textContent = oldTxt; }
       var msg = (r && r.text) || (r && r.ok ? '✅ OK' : '❌ Error');
-      if(outEl){ outEl.classList.remove('hidden'); outEl.textContent = msg; }
-      if(imgEl && r && r.image){ imgEl.src = r.image; imgEl.classList.remove('hidden'); }
+      if(outEl){ outEl.classList.remove('hidden'); outEl.textContent = msg; if(outEl.id==='tapdOut'){ var _tcb=document.getElementById('tapdCopyLogBtn'); if(_tcb) _tcb.classList.remove('hidden'); } }
+      if(imgEl && r && r.image){ imgEl.src = r.image; imgEl.classList.remove('hidden'); if(imgEl.id==='tapdImg'){ var _sw=document.getElementById('tapdShotWrap'); if(_sw) _sw.classList.remove('hidden'); } }
       toast(msg.split('\n')[0], !(r && r.ok));
     }).catch(function(e){
       if(btn){ btn.disabled = false; btn.textContent = oldTxt; }
