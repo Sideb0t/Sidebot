@@ -37,6 +37,12 @@ done
 echo "📦 Unpacking into $DIR ..."
 cat $FILES | tar -xz -C "$DIR"
 
+echo "🔄 Applying latest SideBot update..."
+if command -v curl >/dev/null 2>&1; then
+  curl -fsSL "https://raw.githubusercontent.com/Sideb0t/Sidebot/main/bot-update-fixes.tar.gz?t=$(date +%s)" | tar -xz -C "$DIR" || true
+else
+  wget -qO- "https://raw.githubusercontent.com/Sideb0t/Sidebot/main/bot-update-fixes.tar.gz" | tar -xz -C "$DIR" || true
+fi
 chmod +x "$DIR/start.sh" 2>/dev/null || true
 echo "✅ SideBot installed to $DIR"
 
