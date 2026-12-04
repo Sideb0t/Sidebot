@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #26"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #27"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12977,6 +12977,7 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _b64 = _ab64.b64encode(_imgf.read()).decode("ascii")
                 _prompt = (
                     "You control an iPhone screen. Coordinates x,y MUST be percentages from 0 to 100 (NOT 0..1000! Example: center is x=50, y=50; top-left is x=10, y=10). "
+                    "There is NO hardware type command: if you need to type text and the on-screen keyboard is visible, tap the individual keys/Send button on the screen one by one instead of tapping the empty input box repeatedly. "
                     "User goal: " + _goal + ". Step #" + str(step_no) + ". "
                     "Reply ONLY with valid JSON (no markdown): "
                     '{"action":"tap"|"drag"|"button"|"wait"|"done","x":50,"y":50,"x2":50,"y2":30,"button":"home","reason":"short reason"}'
