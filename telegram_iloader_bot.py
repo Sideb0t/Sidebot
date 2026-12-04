@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #19"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #20"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12815,6 +12815,190 @@ def _miniapp_api_dispatch(cmd, chat_id):
                 return {"ok": True, "text": "▶ Запущено %d тап(ів) · повторів: %s · інтервал %d мс" % (len(_lines), "∞" if _rep == 0 else str(_rep), _ims)}
 
             return {"ok": False, "text": "❌ tapd: невідома підкоманда «%s»" % _sub}
+
+        if _action == "tool_tapd_ai":
+            import base64 as _ab64, json as _ajs, urllib.request as _aur
+            _cfg_path = os.path.join(BASE_DIR, "tapd_ai.json")
+            def _ai_load():
+                try:
+                    with open(_cfg_path, "r", encoding="utf-8") as _f:
+                        return _ajs.load(_f)
+                except Exception:
+                    return {}
+            def _ai_save(d):
+                try:
+                    with open(_cfg_path, "w", encoding="utf-8") as _f:
+                        _ajs.dump(d, _f, ensure_ascii=False, indent=2)
+                    os.chmod(_cfg_path, 0o600)
+                except Exception:
+                    pass
+            _sub = str(cmd.get("sub") or "status").strip().lower()
+            if _sub == "get_cfg":
+                _c = _ai_load()
+                _k = str(_c.get("api_key") or "")
+                return {"ok": True, "has_key": bool(_k), "key_hint": (_k[:4] + "…" + _k[-4:]) if len(_k) > 10 else ("***" if _k else ""),
+                        "model": _c.get("model") or "gemini-2.5-flash",
+                        "api_url": _c.get("api_url") or ""}
+            if _sub == "save_cfg":
+                _c = _ai_load()
+                if cmd.get("api_key") is not None and str(cmd.get("api_key")).strip():
+                    _c["api_key"] = str(cmd.get("api_key")).strip()
+                if cmd.get("model") is not None:
+                    _c["model"] = str(cmd.get("model") or "gemini-2.5-flash").strip()
+                if cmd.get("api_url") is not None:
+                    _c["api_url"] = str(cmd.get("api_url") or "").strip()
+                _ai_save(_c)
+                return {"ok": True, "text": "✅ Налаштування AI-Агента збережено"}
+            if _sub == "stop":
+                globals()["_TAPD_AI_STOP"] = True
+                return {"ok": True, "text": "⏹ AI-Агента зупинено"}
+            if _sub == "status":
+                return {"ok": True, "running": bool(globals().get("_TAPD_AI_RUN")),
+                        "text": str(globals().get("_TAPD_AI_LAST") or "Готовий")}
+
+            # step or run
+            _goal = str(cmd.get("goal") or "").strip()
+            if not _goal:
+                return {"ok": False, "text": "❌ Напиши завдання для AI (що натиснути або зробити)."}
+            _c = _ai_load()
+            _key = str(cmd.get("api_key") or _c.get("api_key") or "").strip()
+            _model = str(cmd.get("model") or _c.get("model") or "gemini-2.5-flash").strip()
+            _url = str(cmd.get("api_url") or _c.get("api_url") or "").strip()
+            if not _key and not _url:
+                return {"ok": False, "text": "❌ Вкажи API-ключ (напр. безкоштовний Gemini з aistudio.google.com або OpenAI) і натисни Зберегти."}
+
+            _tp_bin = ""
+            for _cand in ("/root/sidebot/tapd", os.path.join(BASE_DIR, "tapd")):
+                if _cand and os.path.isfile(_cand):
+                    _tp_bin = _cand
+                    break
+            if not _tp_bin:
+                return {"ok": False, "text": "❌ tapd не знайдено"}
+            _tp_pf, _ = find_pairing_file()
+            if not _tp_pf:
+                return {"ok": False, "text": "❌ Немає pairing-файлу"}
+            _tp_env = dict(os.environ)
+            _tp_env["HOME"] = BASE_DIR
+            _tp_base = [_tp_bin, "--pairing-file", _tp_pf]
+            _tp_addr = str(globals().get("MINIS_PHONE_HOST") or "10.7.0.1").strip()
+            if _tp_addr and _tp_addr != "10.7.0.1":
+                _tp_base += ["--addr", _tp_addr + ":49152"]
+
+            def _one_ai_step(step_no=1):
+                _sp = "/tmp/tapd_ai_shot.png"
+                try:
+                    if os.path.isfile(_sp):
+                        os.remove(_sp)
+                except Exception:
+                    pass
+                _sr = subprocess.run(_tp_base + ["shot", _sp], capture_output=True, text=True, timeout=60, env=_tp_env)
+                if _sr.returncode != 0 or not os.path.isfile(_sp):
+                    return False, "done", "❌ Скріншот не вдався: " + ((_sr.stderr or _sr.stdout or "").strip()[:200])
+                with open(_sp, "rb") as _imgf:
+                    _b64 = _ab64.b64encode(_imgf.read()).decode("ascii")
+                _prompt = (
+                    "You control an iPhone screen via percentages X (0..100 left-to-right) and Y (0..100 top-to-bottom). "
+                    "User goal: " + _goal + ". Step #" + str(step_no) + ". "
+                    "Reply ONLY with valid JSON (no markdown): "
+                    '{"action":"tap"|"drag"|"button"|"wait"|"done","x":50,"y":50,"x2":50,"y2":30,"button":"home","reason":"short reason"}'
+                )
+                _raw_txt = ""
+                if (not _url and _key.startswith("AIza")) or ("generativelanguage.googleapis.com" in _url):
+                    _gurl = _url or ("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (_model, _key))
+                    _body = _ajs.dumps({
+                        "contents": [{"parts": [{"text": _prompt}, {"inline_data": {"mime_type": "image/png", "data": _b64}}]}],
+                        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 256}
+                    }).encode("utf-8")
+                    _req = _aur.Request(_gurl, data=_body, headers={"Content-Type": "application/json"})
+                    with _aur.urlopen(_req, timeout=45) as _resp:
+                        _rj = _ajs.loads(_resp.read().decode("utf-8", "ignore"))
+                    _raw_txt = _rj["candidates"][0]["content"]["parts"][0]["text"]
+                else:
+                    _ourl = _url or "https://api.openai.com/v1/chat/completions"
+                    if _ourl.rstrip("/").endswith("/v1"):
+                        _ourl = _ourl.rstrip("/") + "/chat/completions"
+                    _body = _ajs.dumps({
+                        "model": _model,
+                        "messages": [{"role": "user", "content": [
+                            {"type": "text", "text": _prompt},
+                            {"type": "image_url", "image_url": {"url": "data:image/png;base64," + _b64}}
+                        ]}],
+                        "max_tokens": 256,
+                        "temperature": 0.1
+                    }).encode("utf-8")
+                    _hdrs = {"Content-Type": "application/json"}
+                    if _key:
+                        _hdrs["Authorization"] = "Bearer " + _key
+                    _req = _aur.Request(_ourl, data=_body, headers=_hdrs)
+                    with _aur.urlopen(_req, timeout=45) as _resp:
+                        _rj = _ajs.loads(_resp.read().decode("utf-8", "ignore"))
+                    _raw_txt = _rj["choices"][0]["message"]["content"]
+                import re as _are
+                _jm = _are.search(r"\{[^{}]+\}", _raw_txt, _are.S)
+                if not _jm:
+                    return False, "done", "❌ AI відповів не JSON: " + _raw_txt[:180]
+                _act = _ajs.loads(_jm.group(0))
+                _kind = str(_act.get("action") or "wait").lower()
+                _why = str(_act.get("reason") or "")
+                if _kind == "tap":
+                    _x = max(0.0, min(100.0, float(_act.get("x", 50))))
+                    _y = max(0.0, min(100.0, float(_act.get("y", 50))))
+                    subprocess.run(_tp_base + ["tap", "%g" % _x, "%g" % _y], capture_output=True, text=True, timeout=30, env=_tp_env)
+                    return True, "tap", "🤖 Крок %d: Tap (%.1f%%, %.1f%%) — %s" % (step_no, _x, _y, _why)
+                if _kind == "drag":
+                    _x = max(0.0, min(100.0, float(_act.get("x", 50))))
+                    _y = max(0.0, min(100.0, float(_act.get("y", 70))))
+                    _x2 = max(0.0, min(100.0, float(_act.get("x2", 50))))
+                    _y2 = max(0.0, min(100.0, float(_act.get("y2", 30))))
+                    subprocess.run(_tp_base + ["drag", "%g" % _x, "%g" % _y, "%g" % _x2, "%g" % _y2, "450"], capture_output=True, text=True, timeout=30, env=_tp_env)
+                    return True, "drag", "🤖 Крок %d: Drag — %s" % (step_no, _why)
+                if _kind == "button":
+                    _bn = str(_act.get("button") or "home").lower()
+                    if _bn in ("home", "power", "volume-up", "volume-down", "mute", "siri"):
+                        subprocess.run(_tp_base + ["button", _bn], capture_output=True, text=True, timeout=30, env=_tp_env)
+                    return True, "button", "🤖 Крок %d: Button %s — %s" % (step_no, _bn, _why)
+                if _kind == "done":
+                    return True, "done", "✅ AI завершив: " + _why
+                return True, "wait", "⏳ Крок %d: Очікування — %s" % (step_no, _why)
+
+            if _sub == "step":
+                try:
+                    _ok, _k, _msg = _one_ai_step(1)
+                    globals()["_TAPD_AI_LAST"] = _msg
+                    return {"ok": _ok, "text": _msg}
+                except Exception as _ae:
+                    return {"ok": False, "text": "❌ " + str(_ae)}
+
+            if _sub == "run":
+                if globals().get("_TAPD_AI_RUN"):
+                    return {"ok": True, "text": "⏳ AI-Агент уже працює…"}
+                try:
+                    _steps = max(1, min(30, int(cmd.get("steps", 5))))
+                except Exception:
+                    _steps = 5
+                globals()["_TAPD_AI_STOP"] = False
+                globals()["_TAPD_AI_RUN"] = True
+                globals()["_TAPD_AI_LAST"] = "🤖 Запуск AI-Агента…"
+                def _ai_loop():
+                    _log = []
+                    try:
+                        for _si in range(1, _steps + 1):
+                            if globals().get("_TAPD_AI_STOP"):
+                                _log.append("⏹ Зупинено")
+                                break
+                            _ok, _k, _msg = _one_ai_step(_si)
+                            _log.append(_msg)
+                            globals()["_TAPD_AI_LAST"] = "\n".join(_log[-8:])
+                            if not _ok or _k == "done":
+                                break
+                            time.sleep(1.5)
+                    except Exception as _le:
+                        _log.append("❌ " + str(_le))
+                        globals()["_TAPD_AI_LAST"] = "\n".join(_log[-8:])
+                    finally:
+                        globals()["_TAPD_AI_RUN"] = False
+                threading.Thread(target=_ai_loop, daemon=True).start()
+                return {"ok": True, "text": "🤖 AI-Агент запущений (до %d кроків)" % _steps}
 
         if _action == "pair_wifi":
             try:
