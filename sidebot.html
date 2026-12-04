@@ -776,6 +776,10 @@
                 <button class="btn" id="tapdAiRunBtn" style="margin:0;flex:1;font-size:12px;padding:7px" data-i18n="tapdAiRunBtn">▶▶ Цикл</button>
                 <button class="btn ghost" id="tapdAiStopBtn" style="margin:0;width:auto;padding:7px 10px;font-size:12px" data-i18n="tapdStopBtn">■ Стоп</button>
               </div>
+                            <div style="display:flex;gap:6px">
+                <button class="btn ghost" id="tapdOcrTapBtn" style="margin:0;flex:1;font-size:12px;padding:7px" data-i18n="tapdOcrTapBtn">🔍 Тап по тексту (Без API)</button>
+                <button class="btn ghost" id="tapdOcrListBtn" style="margin:0;width:auto;padding:7px 10px;font-size:12px" data-i18n="tapdOcrListBtn">📋 Текст</button>
+              </div>
               <pre id="tapdAiOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(56,189,248,.24);border-radius:10px;padding:8px;font-size:11px;line-height:1.4;white-space:pre-wrap;word-break:break-word;margin:0"></pre>
             </div>
           </details>
@@ -1086,7 +1090,7 @@ en: {
   toolScrTitle:"📸 iPhone Screenshot", toolScrDesc:"Captures a PNG screenshot from your iPhone over the tunnel and shows it below.", toolScrBtn:"Capture",
   tapdTitle:"👆 Autoclicker (tapd)", tapdDesc:"Taps, drags and hardware buttons on the iPhone by screen percentage over the RSD tunnel. Run Check first; if DDI is missing press DDI, then Screenshot to calibrate.",
   tapdCheckBtn:"Check", tapdDdiBtn:"DDI", tapdShotBtn:"Screenshot", tapdTapBtn:"Tap", tapdBtnGo:"Press", tapdPhXY:"%",
-  tapdDragLbl:"Drag from X1,Y1 to X2,Y2", tapdDragBtn:"Drag", tapdCopyBtn:"Log / Fehler kopieren", tapdRecHint:"Screenshot machen und antippen — Punkte 1, 2, 3… werden gespeichert", tapdRepPh:"Wdh. (0=∞)", tapdIntPh:"Intervall ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stopp", tapdClearBtn:"Leeren", tapdPhotoBtn:"📷 Foto", tapdAiTitle:"🤖 KI-Agent (Vision)", tapdAiGoalPh:"Was auf dem Bildschirm tun?", tapdAiKeyPh:"API Key (Gemini / OpenAI)", tapdAiStepsPh:"Schritte", tapdAiSaveBtn:"Speichern", tapdAiStepBtn:"▶ 1 Schritt", tapdAiRunBtn:"▶▶ Schleife", tapdCopyBtn:"Copy log / error", tapdRecHint:"Take a Screenshot and tap on it — points 1, 2, 3… record automatically", tapdRepPh:"Repeats (0=∞)", tapdIntPh:"Interval ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stop", tapdClearBtn:"Clear", tapdPhotoBtn:"📷 Photo", tapdAiTitle:"🤖 AI Agent (Vision)", tapdAiGoalPh:"What to do on screen? (e.g. Tap Continue)", tapdAiKeyPh:"API Key (Gemini / OpenAI)", tapdAiStepsPh:"Steps", tapdAiSaveBtn:"Save", tapdAiStepBtn:"▶ 1 Step", tapdAiRunBtn:"▶▶ Loop",
+  tapdDragLbl:"Drag from X1,Y1 to X2,Y2", tapdDragBtn:"Drag", tapdCopyBtn:"Log / Fehler kopieren", tapdRecHint:"Screenshot machen und antippen — Punkte 1, 2, 3… werden gespeichert", tapdRepPh:"Wdh. (0=∞)", tapdIntPh:"Intervall ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stopp", tapdClearBtn:"Leeren", tapdPhotoBtn:"📷 Foto", tapdAiTitle:"🤖 KI-Agent (Vision)", tapdAiGoalPh:"Was auf dem Bildschirm tun?", tapdAiKeyPh:"API Key (Gemini / OpenAI)", tapdAiStepsPh:"Schritte", tapdAiSaveBtn:"Speichern", tapdAiStepBtn:"▶ 1 Schritt", tapdAiRunBtn:"▶▶ Schleife", tapdOcrTapBtn:"🔍 Text tippen (Ohne API)", tapdOcrListBtn:"📋 Text", tapdCopyBtn:"Copy log / error", tapdRecHint:"Take a Screenshot and tap on it — points 1, 2, 3… record automatically", tapdRepPh:"Repeats (0=∞)", tapdIntPh:"Interval ms", tapdPlayBtn:"▶ Start", tapdStopBtn:"■ Stop", tapdClearBtn:"Clear", tapdPhotoBtn:"📷 Photo", tapdAiTitle:"🤖 AI Agent (Vision)", tapdAiGoalPh:"What to do on screen? (e.g. Tap Continue)", tapdAiKeyPh:"API Key (Gemini / OpenAI)", tapdAiStepsPh:"Steps", tapdAiSaveBtn:"Save", tapdAiStepBtn:"▶ 1 Step", tapdAiRunBtn:"▶▶ Loop", tapdOcrTapBtn:"🔍 Tap by text (No API)", tapdOcrListBtn:"📋 Text",
   signOptsBtn:"⚙️ Sign options…", backupRestore:"Backup & Restore",
   deleteBtn:"Delete", removeRecordBtn:"Remove record only",
   delTitle:'Delete "%s"?', delBody:"The bot uninstalls the app from the phone and deletes its record and files. This cannot be undone.",
@@ -1256,7 +1260,7 @@ uk: {
   toolScrTitle:"📸 Скріншот iPhone", toolScrDesc:"Робить знімок екрана iPhone по тунелю та показує його прямо тут.", toolScrBtn:"Зробити",
   tapdTitle:"👆 Автоклікер (tapd)", tapdDesc:"Тапи, драги й кнопки на iPhone за координатами (% екрана) через RSD-тунель. Спочатку Check; якщо DDI немає — DDI, потім Скріншот для калібрування.",
   tapdCheckBtn:"Перевірити", tapdDdiBtn:"DDI", tapdShotBtn:"Скріншот", tapdTapBtn:"Тап", tapdBtnGo:"Натиснути", tapdPhXY:"%",
-  tapdDragLbl:"Драг від X1,Y1 до X2,Y2", tapdDragBtn:"Драг", tapdCopyBtn:"Копировать лог / ошибку", tapdRecHint:"Сделай Скриншот и тапай по картинке — точки 1, 2, 3… запишутся сами", tapdRepPh:"Повторы (0=∞)", tapdIntPh:"Интервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистить", tapdPhotoBtn:"📷 Фото", tapdAiTitle:"🤖 AI-Агент (Vision)", tapdAiGoalPh:"Что сделать на экране? (напр. Нажми Далее)", tapdAiKeyPh:"API Key (Gemini / OpenAI)", tapdAiStepsPh:"Шагов", tapdAiSaveBtn:"Сохранить", tapdAiStepBtn:"▶ 1 Шаг", tapdAiRunBtn:"▶▶ Цикл", tapdAiTitle:"🤖 AI-Агент (Vision)", tapdAiGoalPh:"Що зробити на екрані? (напр. Натисни Далі)", tapdAiKeyPh:"API Key (Gemini / OpenAI)", tapdAiStepsPh:"Кроків", tapdAiSaveBtn:"Зберегти", tapdAiStepBtn:"▶ 1 Крок", tapdAiRunBtn:"▶▶ Цикл", tapdCopyBtn:"Копіювати лог / помилку", tapdRecHint:"Зроби Скріншот і тапай по картинці — точки 1, 2, 3… запишуться самі", tapdRepPh:"Повтори (0=∞)", tapdIntPh:"Інтервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистити", tapdPhotoBtn:"📷 Фото",
+  tapdDragLbl:"Драг від X1,Y1 до X2,Y2", tapdDragBtn:"Драг", tapdCopyBtn:"Копировать лог / ошибку", tapdRecHint:"Сделай Скриншот и тапай по картинке — точки 1, 2, 3… запишутся сами", tapdRepPh:"Повторы (0=∞)", tapdIntPh:"Интервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистить", tapdPhotoBtn:"📷 Фото", tapdAiTitle:"🤖 AI-Агент (Vision)", tapdAiGoalPh:"Что сделать на экране? (напр. Нажми Далее)", tapdAiKeyPh:"API Key (Gemini / OpenAI)", tapdAiStepsPh:"Шагов", tapdAiSaveBtn:"Сохранить", tapdAiStepBtn:"▶ 1 Шаг", tapdAiRunBtn:"▶▶ Цикл", tapdOcrTapBtn:"🔍 Тап по тексту (Без API)", tapdOcrListBtn:"📋 Текст", tapdOcrTapBtn:"🔍 Тап по тексту (Без API)", tapdOcrListBtn:"📋 Текст", tapdAiTitle:"🤖 AI-Агент (Vision)", tapdAiGoalPh:"Що зробити на екрані? (напр. Натисни Далі)", tapdAiKeyPh:"API Key (Gemini / OpenAI)", tapdAiStepsPh:"Кроків", tapdAiSaveBtn:"Зберегти", tapdAiStepBtn:"▶ 1 Крок", tapdAiRunBtn:"▶▶ Цикл", tapdCopyBtn:"Копіювати лог / помилку", tapdRecHint:"Зроби Скріншот і тапай по картинці — точки 1, 2, 3… запишуться самі", tapdRepPh:"Повтори (0=∞)", tapdIntPh:"Інтервал мс", tapdPlayBtn:"▶ Старт", tapdStopBtn:"■ Стоп", tapdClearBtn:"Очистити", tapdPhotoBtn:"📷 Фото",
   signOptsBtn:"⚙️ Параметри підпису…", backupRestore:"Бекап і відновлення",
   deleteBtn:"Видалити", removeRecordBtn:"Лише запис",
   delTitle:"Видалити «%s»?", delBody:"Бот зніме додаток з телефона і видалить його запис і файли. Скасувати це не можна.",
@@ -5461,6 +5465,19 @@ if(!S.loaded){ refreshState(); }
       });
     });
     b('tapdAiStopBtn', function(){
+    b('tapdOcrTapBtn', function(){
+      var g=(document.getElementById('tapdAiGoal')||{}).value||'';
+      showAiOut('🔍 OCR шукає текст на екрані (перший раз може ставити tesseract)…');
+      apiPost('/miniapp-api', {action:'tool_tapd_ai', sub:'ocr_tap', goal:g, token:apiToken()}, 120000).then(function(r){
+        showAiOut((r&&r.text)||'OK');
+      }).catch(function(err){ showAiOut('❌ '+(err&&err.message||'error')); });
+    });
+    b('tapdOcrListBtn', function(){
+      showAiOut('🔍 Зчитую текст з екрана…');
+      apiPost('/miniapp-api', {action:'tool_tapd_ai', sub:'ocr_list', token:apiToken()}, 120000).then(function(r){
+        showAiOut((r&&r.text)||'OK');
+      }).catch(function(err){ showAiOut('❌ '+(err&&err.message||'error')); });
+    });
       if(_aiPoll){ clearInterval(_aiPoll); _aiPoll=null; }
       apiPost('/miniapp-api', {action:'tool_tapd_ai', sub:'stop', token:apiToken()}, 10000).then(function(r){ showAiOut((r&&r.text)||'⏹'); });
     });

@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #25"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #26"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12034,10 +12034,11 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     }
             except Exception:
                 pass
-            _vurl = "%s/version.json?t=%d" % (SIDEBOT_UPDATE_BASE, int(time.time()))
+            _vurl = "https://api.github.com/repos/Sideb0t/Sidebot/contents/version.json?ref=main&t=%d" % int(time.time())
             try:
                 _req = urllib.request.Request(_vurl, headers={
                     "User-Agent": "SideBot/1.0",
+                    "Accept": "application/vnd.github.raw",
                     "Cache-Control": "no-cache",
                 })
                 with urllib.request.urlopen(_req, timeout=6) as _r:
@@ -12855,6 +12856,84 @@ def _miniapp_api_dispatch(cmd, chat_id):
             if _sub == "status":
                 return {"ok": True, "running": bool(globals().get("_TAPD_AI_RUN")),
                         "text": str(globals().get("_TAPD_AI_LAST") or "Готовий")}
+
+            if _sub in ("ocr_list", "ocr_tap"):
+                import shutil as _osh, csv as _ocsv, io as _oio
+                if not _osh.which("tesseract"):
+                    try:
+                        subprocess.run(["apk", "add", "--no-cache", "tesseract-ocr", "tesseract-ocr-data-ukr", "tesseract-ocr-data-rus"], capture_output=True, timeout=90)
+                    except Exception:
+                        pass
+                if not _osh.which("tesseract"):
+                    return {"ok": False, "text": "❌ Встанови tesseract у Minis: apk add tesseract-ocr tesseract-ocr-data-ukr tesseract-ocr-data-rus"}
+                _tp_bin = ""
+                for _cand in ("/root/sidebot/tapd", os.path.join(BASE_DIR, "tapd")):
+                    if _cand and os.path.isfile(_cand):
+                        _tp_bin = _cand
+                        break
+                if not _tp_bin:
+                    return {"ok": False, "text": "❌ tapd не знайдено"}
+                _tp_pf, _ = find_pairing_file()
+                if not _tp_pf:
+                    return {"ok": False, "text": "❌ Немає pairing-файлу"}
+                _tp_env = dict(os.environ)
+                _tp_env["HOME"] = BASE_DIR
+                _tp_base = [_tp_bin, "--pairing-file", _tp_pf]
+                _tp_addr = str(globals().get("MINIS_PHONE_HOST") or "10.7.0.1").strip()
+                if _tp_addr and _tp_addr != "10.7.0.1":
+                    _tp_base += ["--addr", _tp_addr + ":49152"]
+                _sp = "/tmp/tapd_ocr_shot.png"
+                try:
+                    if os.path.isfile(_sp):
+                        os.remove(_sp)
+                except Exception:
+                    pass
+                _sr = subprocess.run(_tp_base + ["shot", _sp], capture_output=True, text=True, timeout=60, env=_tp_env)
+                if _sr.returncode != 0 or not os.path.isfile(_sp):
+                    return {"ok": False, "text": "❌ Скріншот не вдався: " + ((_sr.stderr or _sr.stdout or "").strip()[:180])}
+                # Get image size from PNG header
+                with open(_sp, "rb") as _pfh:
+                    _hdr = _pfh.read(24)
+                import struct as _ost
+                if len(_hdr) >= 24 and _hdr[:8] == b"\x89PNG\r\n\x1a\n":
+                    _iw, _ih = _ost.unpack(">II", _hdr[16:24])
+                else:
+                    _iw, _ih = 1179, 2556
+                _langs = "eng+ukr+rus"
+                _tr = subprocess.run(["tesseract", _sp, "stdout", "-l", _langs, "--psm", "11", "tsv"], capture_output=True, text=True, timeout=45)
+                if _tr.returncode != 0:
+                    _tr = subprocess.run(["tesseract", _sp, "stdout", "--psm", "11", "tsv"], capture_output=True, text=True, timeout=45)
+                _items = []
+                for _row in _ocsv.DictReader(_oio.StringIO(_tr.stdout or ""), delimiter="\t"):
+                    _w = str(_row.get("text") or "").strip()
+                    if not _w or len(_w) < 2:
+                        continue
+                    try:
+                        _cx = (float(_row["left"]) + float(_row["width"]) / 2.0) / float(_iw) * 100.0
+                        _cy = (float(_row["top"]) + float(_row["height"]) / 2.0) / float(_ih) * 100.0
+                        _items.append({"text": _w, "x": round(_cx, 1), "y": round(_cy, 1)})
+                    except Exception:
+                        pass
+                if _sub == "ocr_list":
+                    _preview = "\n".join(["%s (%.1f%%, %.1f%%)" % (it["text"], it["x"], it["y"]) for it in _items[:40]])
+                    return {"ok": True, "items": _items[:80], "text": _preview or "Текст не знайдено"}
+                _q = str(cmd.get("goal") or "").strip().lower()
+                if not _q:
+                    return {"ok": False, "text": "❌ Напиши слово/кнопку в полі завдання (напр. Налаштування або Continue)"}
+                _hit = None
+                for _it in _items:
+                    if _q == _it["text"].lower():
+                        _hit = _it
+                        break
+                if not _hit:
+                    for _it in _items:
+                        if _q in _it["text"].lower() or _it["text"].lower() in _q:
+                            _hit = _it
+                            break
+                if not _hit:
+                    return {"ok": False, "text": "❌ На екрані не знайдено «%s». Знайдені слова: %s" % (_q, ", ".join(it["text"] for it in _items[:15]))}
+                subprocess.run(_tp_base + ["tap", "%g" % _hit["x"], "%g" % _hit["y"]], capture_output=True, text=True, timeout=30, env=_tp_env)
+                return {"ok": True, "text": "🔍 Знайдено «%s» → Tap (%.1f%%, %.1f%%)" % (_hit["text"], _hit["x"], _hit["y"])}
 
             # step or run
             _goal = str(cmd.get("goal") or "").strip()
