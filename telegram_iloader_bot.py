@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #20"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #21"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12902,37 +12902,55 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     "Reply ONLY with valid JSON (no markdown): "
                     '{"action":"tap"|"drag"|"button"|"wait"|"done","x":50,"y":50,"x2":50,"y2":30,"button":"home","reason":"short reason"}'
                 )
+                import urllib.error as _auer
                 _raw_txt = ""
-                if (not _url and _key.startswith("AIza")) or ("generativelanguage.googleapis.com" in _url):
-                    _gurl = _url or ("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (_model, _key))
-                    _body = _ajs.dumps({
-                        "contents": [{"parts": [{"text": _prompt}, {"inline_data": {"mime_type": "image/png", "data": _b64}}]}],
-                        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 256}
-                    }).encode("utf-8")
-                    _req = _aur.Request(_gurl, data=_body, headers={"Content-Type": "application/json"})
-                    with _aur.urlopen(_req, timeout=45) as _resp:
-                        _rj = _ajs.loads(_resp.read().decode("utf-8", "ignore"))
-                    _raw_txt = _rj["candidates"][0]["content"]["parts"][0]["text"]
-                else:
-                    _ourl = _url or "https://api.openai.com/v1/chat/completions"
-                    if _ourl.rstrip("/").endswith("/v1"):
-                        _ourl = _ourl.rstrip("/") + "/chat/completions"
-                    _body = _ajs.dumps({
-                        "model": _model,
-                        "messages": [{"role": "user", "content": [
-                            {"type": "text", "text": _prompt},
-                            {"type": "image_url", "image_url": {"url": "data:image/png;base64," + _b64}}
-                        ]}],
-                        "max_tokens": 256,
-                        "temperature": 0.1
-                    }).encode("utf-8")
-                    _hdrs = {"Content-Type": "application/json"}
-                    if _key:
-                        _hdrs["Authorization"] = "Bearer " + _key
-                    _req = _aur.Request(_ourl, data=_body, headers=_hdrs)
-                    with _aur.urlopen(_req, timeout=45) as _resp:
-                        _rj = _ajs.loads(_resp.read().decode("utf-8", "ignore"))
-                    _raw_txt = _rj["choices"][0]["message"]["content"]
+                _key_clean = _key.strip()
+                try:
+                    if (not _url and (_key_clean.startswith("AIza") or "gemini" in _model.lower())) or ("generativelanguage.googleapis.com" in _url):
+                        _gurl = _url or ("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (_model, _key_clean))
+                        _body = _ajs.dumps({
+                            "contents": [{"parts": [{"text": _prompt}, {"inline_data": {"mime_type": "image/png", "data": _b64}}]}],
+                            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 256}
+                        }).encode("utf-8")
+                        _req = _aur.Request(_gurl, data=_body, headers={"Content-Type": "application/json"})
+                        with _aur.urlopen(_req, timeout=45) as _resp:
+                            _rj = _ajs.loads(_resp.read().decode("utf-8", "ignore"))
+                        _raw_txt = _rj["candidates"][0]["content"]["parts"][0]["text"]
+                    else:
+                        if not _url:
+                            if _key_clean.startswith("sk-or-"):
+                                _ourl = "https://openrouter.ai/api/v1/chat/completions"
+                            elif _key_clean.startswith("gsk_"):
+                                _ourl = "https://api.groq.com/openai/v1/chat/completions"
+                            else:
+                                _ourl = "https://api.openai.com/v1/chat/completions"
+                        else:
+                            _ourl = _url
+                        if _ourl.rstrip("/").endswith("/v1"):
+                            _ourl = _ourl.rstrip("/") + "/chat/completions"
+                        _body = _ajs.dumps({
+                            "model": _model,
+                            "messages": [{"role": "user", "content": [
+                                {"type": "text", "text": _prompt},
+                                {"type": "image_url", "image_url": {"url": "data:image/png;base64," + _b64}}
+                            ]}],
+                            "max_tokens": 256,
+                            "temperature": 0.1
+                        }).encode("utf-8")
+                        _hdrs = {"Content-Type": "application/json"}
+                        if _key:
+                            _hdrs["Authorization"] = "Bearer " + _key
+                        _req = _aur.Request(_ourl, data=_body, headers=_hdrs)
+                        with _aur.urlopen(_req, timeout=45) as _resp:
+                            _rj = _ajs.loads(_resp.read().decode("utf-8", "ignore"))
+                        _raw_txt = _rj["choices"][0]["message"]["content"]
+                except _auer.HTTPError as _he:
+                    _eb = ""
+                    try:
+                        _eb = _he.read().decode("utf-8", "ignore")[:240]
+                    except Exception:
+                        pass
+                    return False, "done", "❌ HTTP %s: %s" % (_he.code, _eb or _he.reason)
                 import re as _are
                 _jm = _are.search(r"\{[^{}]+\}", _raw_txt, _are.S)
                 if not _jm:
