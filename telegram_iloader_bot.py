@@ -11978,7 +11978,7 @@ try:
     threading.stack_size(256 * 1024)
 except Exception:
     pass
-SIDEBOT_VERSION = "Sidebot 1.0 minis #27"
+SIDEBOT_VERSION = "Sidebot 1.0 minis #28"
 SIDEBOT_UPDATE_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 SIDEBOT_API_BASE = "https://github.com/Sideb0t/Sidebot/raw/refs/heads/main"
 
@@ -12751,6 +12751,17 @@ def _miniapp_api_dispatch(cmd, chat_id):
                             "path": _sp}
                 return {"ok": False, "text": _out or "❌ Не вдалося зробити скріншот"}
 
+            if _sub == "type":
+                _txt = str(cmd.get("text") or "")
+                if not _txt and not cmd.get("enter"):
+                    return {"ok": False, "text": "❌ Напиши текст, який набрати в полі."}
+                _targs = ["type", _txt]
+                if cmd.get("enter"):
+                    _targs.append("--enter")
+                _ok, _out = _tp_run(_targs, 60)
+                _n = len(_txt)
+                return {"ok": _ok, "text": _out or ("⌨️ Набрано %d символ(ів)%s" % (_n, " + Enter" if cmd.get("enter") else ""))}
+
             if _sub == "stop":
                 _rp = globals().get("_TAPD_RUN_PROC")
                 if _rp is not None:
@@ -12977,10 +12988,11 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _b64 = _ab64.b64encode(_imgf.read()).decode("ascii")
                 _prompt = (
                     "You control an iPhone screen. Coordinates x,y MUST be percentages from 0 to 100 (NOT 0..1000! Example: center is x=50, y=50; top-left is x=10, y=10). "
-                    "There is NO hardware type command: if you need to type text and the on-screen keyboard is visible, tap the individual keys/Send button on the screen one by one instead of tapping the empty input box repeatedly. "
+                    "To enter text, first tap the text field to focus it, then use the \"type\" action with the exact text in \"text\" (works for Latin and Cyrillic/emoji; no need to tap on-screen keys). "
+                    "If the app or button you need is NOT on the current screen: swipe through the Home Screen pages with drag (e.g. x=85,y=50 to x=15,y=50 to go to the next page, the other way round for the previous one), or open Spotlight search on the Home Screen with drag from x=50,y=40 down to x=50,y=65 and then enter the app name via \"action\":\"type\" followed by a tap on the result. "
                     "User goal: " + _goal + ". Step #" + str(step_no) + ". "
                     "Reply ONLY with valid JSON (no markdown): "
-                    '{"action":"tap"|"drag"|"button"|"wait"|"done","x":50,"y":50,"x2":50,"y2":30,"button":"home","reason":"short reason"}'
+                    '{"action":"tap"|"drag"|"button"|"type"|"wait"|"done","x":50,"y":50,"x2":50,"y2":30,"button":"home","text":"text to type","reason":"short reason"}'
                 )
                 import urllib.error as _auer
                 _raw_txt = ""
@@ -13061,6 +13073,12 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     _bm = _are.search(r'"button"\s*:\s*"([^"]+)"', _raw_txt)
                     if _bm:
                         _act["button"] = _bm.group(1)
+                    _tm = _are.search(r'"text"\s*:\s*"((?:[^"\\]|\\.)*)"', _raw_txt)
+                    if _tm:
+                        try:
+                            _act["text"] = _ajs.loads('"' + _tm.group(1) + '"')
+                        except Exception:
+                            _act["text"] = _tm.group(1)
                     _act["reason"] = "ok"
                 _kind = str(_act.get("action") or "wait").lower()
                 _why = str(_act.get("reason") or "")
@@ -13075,12 +13093,21 @@ def _miniapp_api_dispatch(cmd, chat_id):
                     subprocess.run(_tp_base + ["tap", "%g" % _x, "%g" % _y], capture_output=True, text=True, timeout=30, env=_tp_env)
                     return True, "tap", "🤖 Крок %d: Tap (%.1f%%, %.1f%%) — %s" % (step_no, _x, _y, _why)
                 if _kind == "drag":
-                    _x = max(0.0, min(100.0, float(_act.get("x", 50))))
-                    _y = max(0.0, min(100.0, float(_act.get("y", 70))))
-                    _x2 = max(0.0, min(100.0, float(_act.get("x2", 50))))
-                    _y2 = max(0.0, min(100.0, float(_act.get("y2", 30))))
+                    _x = _pct(_act.get("x", 50), 50.0)
+                    _y = _pct(_act.get("y", 70), 70.0)
+                    _x2 = _pct(_act.get("x2", 50), 50.0)
+                    _y2 = _pct(_act.get("y2", 30), 30.0)
                     subprocess.run(_tp_base + ["drag", "%g" % _x, "%g" % _y, "%g" % _x2, "%g" % _y2, "450"], capture_output=True, text=True, timeout=30, env=_tp_env)
                     return True, "drag", "🤖 Крок %d: Drag — %s" % (step_no, _why)
+                if _kind == "type":
+                    _txt = str(_act.get("text") or "")
+                    if not _txt:
+                        return True, "wait", "⏳ Крок %d: type без тексту — %s" % (step_no, _why)
+                    if _act.get("enter"):
+                        subprocess.run(_tp_base + ["type", _txt, "--enter"], capture_output=True, text=True, timeout=60, env=_tp_env)
+                    else:
+                        subprocess.run(_tp_base + ["type", _txt], capture_output=True, text=True, timeout=60, env=_tp_env)
+                    return True, "type", "⌨️ Крок %d: Набрано «%s» — %s" % (step_no, _txt[:40], _why)
                 if _kind == "button":
                     _bn = str(_act.get("button") or "home").lower()
                     if _bn in ("home", "power", "volume-up", "volume-down", "mute", "siri"):
